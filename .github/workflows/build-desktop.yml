@@ -80,10 +80,12 @@ jobs:
       # Installers: Windows .exe (Inno Setup), macOS .dmg, Linux .tar.gz.
       - name: Windows installer
         if: runner.os == 'Windows'
-        shell: bash
+        # PowerShell, not Git Bash: MSYS rewrites "/DAppVersion=..." into a path, which iscc then
+        # reads as a second script file.
+        shell: pwsh
         run: |
-          if [ "$GITHUB_REF_TYPE" = "tag" ]; then VERSION="${GITHUB_REF_NAME#v}"; else VERSION="0.1.0-dev"; fi
-          iscc "/DAppVersion=$VERSION" packaging/windows/speech2note.iss
+          $version = if ($env:GITHUB_REF_TYPE -eq "tag") { $env:GITHUB_REF_NAME.TrimStart("v") } else { "0.1.0-dev" }
+          iscc "/DAppVersion=$version" packaging/windows/speech2note.iss
       - name: macOS disk image
         if: runner.os == 'macOS'
         run: |
