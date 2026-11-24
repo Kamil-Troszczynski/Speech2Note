@@ -14,7 +14,7 @@ mkdir -p "$stage/$name"
 cp -a "$root/dist/speech2note-gui/." "$stage/$name/app"
 cp "$here/install.sh" "$here/speech2note.desktop" "$root/packaging/THIRD_PARTY_NOTICES.md" "$stage/$name/"
 cat > "$stage/$name/README.txt" <<'TXT'
-Speech2Note (offline, Whisper turbo and speaker models included)
+Speech2Note (offline, Whisper small and speaker models included)
 Run:      ./app/speech2note-gui
 Launcher: ./install.sh "$(pwd)/app/speech2note-gui"   (adds it to the applications menu)
 TXT

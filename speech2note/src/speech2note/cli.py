@@ -72,7 +72,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def _add_engine_options(parser: argparse.ArgumentParser) -> None:
-    parser.add_argument("--model", default=EngineConfig.model_size, help="model size or local model directory (default: turbo; other sizes download on first use)")
+    parser.add_argument("--model", default=EngineConfig.model_size, help="model size or local model directory (default: small; other sizes download on first use)")
     parser.add_argument("--language", help="language code, e.g. en (default: auto-detect)")
     parser.add_argument("--device", choices=DEVICES, default="auto", help="compute device (default: auto)")
     parser.add_argument("--compute-type", default="auto", help="e.g. int8, float16 (default: auto)")

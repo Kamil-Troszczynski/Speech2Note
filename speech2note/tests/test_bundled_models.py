@@ -22,7 +22,7 @@ EMBEDDING_BYTES = b"embedding"
 def make_models(root: Path, whisper: bool = True, diarization: bool = True) -> Path:
     """A fake ``models/`` directory (tiny placeholder files)."""
     if whisper:
-        folder = root / "whisper" / "turbo"
+        folder = root / "whisper" / "small"
         folder.mkdir(parents=True)
         (folder / "model.bin").write_bytes(b"x")
         (folder / "config.json").write_text("{}")
@@ -41,32 +41,32 @@ def pinned_checksums(monkeypatch):
         diarization_models.EMBEDDING_FILE: hashlib.sha256(EMBEDDING_BYTES).hexdigest()})
 
 
-def test_default_model_is_turbo():
-    assert DEFAULT_MODEL == "turbo" and EngineConfig().model_size == "turbo"
-    assert faster_whisper_utils._MODELS["turbo"]  # faster-whisper resolves the name
+def test_default_model_is_small():
+    assert DEFAULT_MODEL == "small" and EngineConfig().model_size == "small"
+    assert faster_whisper_utils._MODELS["small"]  # faster-whisper resolves the name
 
 
 def test_lookup_with_explicit_base(tmp_path):
     root = make_models(tmp_path / "models")
-    assert bundled.bundled_whisper_dir("turbo", root) == root / "whisper" / "turbo"
-    assert bundled.bundled_whisper_dir("large-v3-turbo", root) == root / "whisper" / "turbo"
-    assert bundled.bundled_whisper_dir("small", root) is None
+    assert bundled.bundled_whisper_dir("small", root) == root / "whisper" / "small"
+    assert bundled.bundled_whisper_dir("medium", root) is None
+    assert bundled.bundled_whisper_dir("../small", root) is None  # a path, not a size
     assert bundled.bundled_diarization_dir(root) == root / "diarization"
 
 
 def test_incomplete_or_missing_bundle_is_ignored(tmp_path):
     root = make_models(tmp_path / "models", diarization=False)
-    (root / "whisper" / "turbo" / "model.bin").unlink()
-    assert bundled.bundled_whisper_dir("turbo", root) is None
+    (root / "whisper" / "small" / "model.bin").unlink()
+    assert bundled.bundled_whisper_dir("small", root) is None
     assert bundled.bundled_diarization_dir(root) is None
-    assert bundled.bundled_whisper_dir("turbo", tmp_path / "nope") is None
+    assert bundled.bundled_whisper_dir("small", tmp_path / "nope") is None
 
 
 def test_env_override_is_used(tmp_path, monkeypatch):
     root = make_models(tmp_path / "custom")
     monkeypatch.setenv(bundled.MODELS_ENV_VAR, str(root))
     assert bundled.models_root() == root
-    assert bundled.bundled_whisper_dir("turbo") == root / "whisper" / "turbo"
+    assert bundled.bundled_whisper_dir("small") == root / "whisper" / "small"
 
 
 def test_nothing_bundled_when_running_from_source(monkeypatch):
@@ -93,8 +93,8 @@ def test_bundled_dir_is_preferred_and_nothing_is_downloaded(tmp_path, monkeypatc
     monkeypatch.setenv(bundled.MODELS_ENV_VAR, str(root))
     monkeypatch.setattr(faster_whisper_utils, "download_model",
                         lambda *a, **k: pytest.fail("must not look up or download"))
-    assert engine.resolve_model_path("turbo") == str(root / "whisper" / "turbo")
-    assert engine.model_source("turbo") == "bundled"
+    assert engine.resolve_model_path("small") == str(root / "whisper" / "small")
+    assert engine.model_source("small") == "bundled"
 
 
 def test_other_models_still_use_cache_or_download(tmp_path, monkeypatch):
@@ -102,25 +102,25 @@ def test_other_models_still_use_cache_or_download(tmp_path, monkeypatch):
     calls: List[str] = []
     monkeypatch.setattr(faster_whisper_utils, "download_model",
                         lambda m, local_files_only=False: calls.append(m) or f"/cache/{m}")
-    assert engine.resolve_model_path("small") == "/cache/small"
-    assert calls == ["small"]
+    assert engine.resolve_model_path("medium") == "/cache/medium"
+    assert calls == ["medium"]
 
 
 def test_model_source_cached_and_download(monkeypatch):
     monkeypatch.setattr(faster_whisper_utils, "download_model", lambda m, local_files_only=False: "/c")
-    assert engine.model_source("turbo") == "cached"
+    assert engine.model_source("small") == "cached"
 
     def missing(m, local_files_only=False):
         raise FileNotFoundError
 
     monkeypatch.setattr(faster_whisper_utils, "download_model", missing)
-    assert engine.model_source("turbo") == "downloaded on first use"
+    assert engine.model_source("small") == "downloaded on first use"
 
 
 def test_system_summary_row_names_model_and_origin(tmp_path, monkeypatch):
     monkeypatch.setenv(bundled.MODELS_ENV_VAR, str(make_models(tmp_path / "models")))
     summary = summarize_system(HardwareInfo(cpu_cores=4, ram_available_mb=8000), DEFAULT_MODEL, "auto")
-    assert ("Model", "turbo (bundled)") in summary.rows()
+    assert ("Model", "small (bundled)") in summary.rows()
 
 
 def test_diarization_uses_bundled_files_without_writing(tmp_path, monkeypatch, pinned_checksums):
@@ -185,7 +185,7 @@ def test_tabs_have_no_model_widget(harness):
         assert "Model:" not in [label.text() for label in tab.findChildren(QLabel)]
         for combo in tab.findChildren(QComboBox):
             items = [combo.itemText(i) for i in range(combo.count())]
-            assert "small" not in items and "turbo" not in items
+            assert "medium" not in items and "small" not in items
 
 
 def test_settings_have_no_model_and_old_keys_are_ignored(harness):
@@ -197,7 +197,7 @@ def test_settings_have_no_model_and_old_keys_are_ignored(harness):
     assert loaded.load_files().language is None and loaded.load_live().language is None
 
 
-def test_jobs_always_use_turbo(harness, qtbot, audio_factory):
+def test_jobs_always_use_small(harness, qtbot, audio_factory):
     win = harness.window()
     win.files_tab.add_paths([audio_factory.audio("a.wav")])
     win.files_tab.start()
@@ -206,11 +206,11 @@ def test_jobs_always_use_turbo(harness, qtbot, audio_factory):
     win.live_tab.stop()
     wait_idle(qtbot, win)
     assert harness.make_factory_calls
-    assert {config.model_size for config in harness.make_factory_calls} == {"turbo"}
+    assert {config.model_size for config in harness.make_factory_calls} == {"small"}
 
 
 def test_system_tab_shows_model_and_origin(harness, tmp_path, monkeypatch):
     monkeypatch.setenv(bundled.MODELS_ENV_VAR, str(make_models(tmp_path / "models")))
     win = harness.window()
     texts = [label.text() for label in win.system_tab.findChildren(QLabel)]
-    assert "turbo (bundled)" in texts
+    assert "small (bundled)" in texts

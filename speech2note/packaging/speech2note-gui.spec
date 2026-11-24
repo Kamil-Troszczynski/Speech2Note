@@ -12,7 +12,7 @@ PACKAGING_DIR = os.path.join(SPECPATH)  # noqa: F821  (SPECPATH is provided by P
 MODELS_DIR = os.path.join(PACKAGING_DIR, "models")
 NOTICES = os.path.join(PACKAGING_DIR, "THIRD_PARTY_NOTICES.md")
 REQUIRED_MODEL_FILES = (
-    os.path.join("whisper", "turbo", "model.bin"),
+    os.path.join("whisper", "small", "model.bin"),
     os.path.join("diarization", "pyannote-segmentation-3.0.onnx"),
     os.path.join("diarization", "wespeaker_en_voxceleb_CAM++.onnx"),
 )

@@ -10,7 +10,7 @@ from typing import Mapping, Optional, Sequence, Tuple
 from speech2note.exceptions import ConfigError
 
 DEVICES = ("auto", "cpu", "cuda")
-DEFAULT_MODEL = "turbo"
+DEFAULT_MODEL = "small"
 SUGGESTED_MODELS = (
     "tiny", "tiny.en", "base", "base.en", "small", "small.en", "medium", "medium.en",
     "large-v1", "large-v2", "large-v3", "turbo", "distil-large-v3",

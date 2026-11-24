@@ -4,10 +4,10 @@ Speech2Note ships the following third-party models and libraries. Each remains u
 
 ## Bundled models
 
-### Whisper large-v3-turbo (speech recognition)
-- Authors: OpenAI — https://huggingface.co/openai/whisper-large-v3-turbo
+### Whisper small (speech recognition)
+- Authors: OpenAI — https://huggingface.co/openai/whisper-small
 - License: MIT
-- Shipped as a CTranslate2 conversion quantised to int8 (made with `ctranslate2.converters.TransformersConverter`).
+- Shipped as the CTranslate2 conversion published by SYSTRAN — https://huggingface.co/Systran/faster-whisper-small (MIT).
 
 ### pyannote segmentation 3.0 (speaker segmentation)
 - Authors: pyannote (Hervé Bredin et al.) — https://huggingface.co/pyannote/segmentation-3.0

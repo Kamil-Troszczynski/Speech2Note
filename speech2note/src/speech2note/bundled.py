@@ -2,7 +2,7 @@
 
 Layout of the ``models/`` directory::
 
-    models/whisper/turbo/      CTranslate2 model (model.bin, config.json, tokenizer.json, ...)
+    models/whisper/<size>/     CTranslate2 model, e.g. whisper/small/ (model.bin, config.json, tokenizer.json, ...)
     models/diarization/        the sherpa-onnx files of ``diarization_models.py``
 
 It is found next to the frozen executable (PyInstaller one-folder: ``_internal/models``,
@@ -21,8 +21,8 @@ MODELS_DIRNAME = "models"
 WHISPER_SUBDIR = "whisper"
 DIARIZATION_SUBDIR = "diarization"
 WHISPER_REQUIRED_FILES = ("model.bin", "config.json")
-# Names that map to a bundled directory (faster-whisper treats both as the same model).
-WHISPER_ALIASES = {"turbo": "turbo", "large-v3-turbo": "turbo"}
+# Alternative names faster-whisper treats as the same model; other sizes use their own name.
+WHISPER_ALIASES = {"large-v3-turbo": "turbo"}
 
 
 def _candidate_roots() -> List[Path]:
@@ -52,9 +52,11 @@ def models_root(base: Optional[Path] = None) -> Optional[Path]:
 
 def bundled_whisper_dir(model: str, base: Optional[Path] = None) -> Optional[Path]:
     """Directory of the bundled Whisper ``model`` when it is complete, else None."""
-    name = WHISPER_ALIASES.get(model)
+    if not model or "/" in model or "\\" in model or model.startswith("."):
+        return None  # a local path, not a model size
+    name = WHISPER_ALIASES.get(model, model)
     root = models_root(base)
-    if name is None or root is None:
+    if root is None:
         return None
     folder = root / WHISPER_SUBDIR / name
     return folder if all((folder / file).is_file() for file in WHISPER_REQUIRED_FILES) else None

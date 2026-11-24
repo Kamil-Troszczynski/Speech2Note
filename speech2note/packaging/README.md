@@ -8,7 +8,7 @@ Everything here is run from the `speech2note/` directory. CI does the same steps
 The app is a PyInstaller one-folder build. `packaging/models/` is copied into it as `models/`:
 
 ```
-models/whisper/turbo/   Whisper large-v3-turbo, CTranslate2, int8 (about 810 MB)
+models/whisper/small/   Whisper small, CTranslate2 (about 465 MB)
 models/diarization/     sherpa-onnx segmentation + embedding models (about 36 MB)
 ```
 
@@ -18,14 +18,14 @@ app, or `SPEECH2NOTE_MODELS_DIR`) and the models are used read-only before any c
 ## Build
 
 ```bash
-pip install -e ".[gui,live,speakers]" pyinstaller transformers torch   # transformers + torch: conversion only
-python packaging/fetch_models.py          # downloads and converts; skips what is already there (--dry-run to preview)
+pip install -e ".[gui,live,speakers]" pyinstaller
+python packaging/fetch_models.py          # downloads the models; skips what is already there (--dry-run to preview)
 SPEECH2NOTE_REQUIRE_MODELS=1 pyinstaller packaging/speech2note-gui.spec --noconfirm
 SPEECH2NOTE_REQUIRE_MODELS=1 QT_QPA_PLATFORM=offscreen dist/speech2note-gui/speech2note-gui --smoke-test
 ```
 
 `SPEECH2NOTE_REQUIRE_MODELS=1` makes the build fail if the models are missing and makes the smoke test load the
-bundled turbo model. Without it, a build without models only prints a warning (the app then downloads on first use).
+bundled small model. Without it, a build without models only prints a warning (the app then downloads on first use).
 
 ## Installers
 
@@ -35,6 +35,6 @@ bundled turbo model. Without it, a build without models only prints a warning (t
 | macOS | `hdiutil create -volname Speech2Note -srcfolder <folder with Speech2Note.app> dist/Speech2Note.dmg` | unsigned `.dmg` |
 | Linux | `packaging/linux/make_tarball.sh <version>` | `dist/Speech2Note-<version>-linux-<arch>.tar.gz` with `install.sh` + `.desktop` |
 
-No AppImage: it needs extra tooling (FUSE, appimagetool) and would pack the 1.2 GB payload a second time.
+No AppImage: it needs extra tooling (FUSE, appimagetool) and would pack the 0.8 GB payload a second time.
 
 `THIRD_PARTY_NOTICES.md` is included in every package.

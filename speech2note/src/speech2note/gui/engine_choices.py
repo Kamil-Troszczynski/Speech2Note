@@ -1,4 +1,4 @@
-"""Language selector shared by the Files and Live tabs (the model is always the bundled turbo)."""
+"""Language selector shared by the Files and Live tabs (the model is always the bundled default)."""
 
 from __future__ import annotations
 

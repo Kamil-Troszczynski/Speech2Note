@@ -7,7 +7,7 @@ Offline speech-to-text app that turns audio / video recordings or your voice int
 
 Speech2Note transcribes audio and video files in parallel or live from your microphone and writes each result as a
 timestamped Markdown note. Recognition runs locally with [faster-whisper](https://github.com/SYSTRAN/faster-whisper)
-and the Whisper **turbo** model (large-v3-turbo) on CPU or an NVIDIA GPU, so nothing is ever uploaded. The desktop
+and the Whisper **small** model on CPU or an NVIDIA GPU, so nothing is ever uploaded. The desktop
 installers ship the model, so they work offline right after installation. Decoding goes through PyAV, so no
 system ffmpeg is needed.
 
@@ -31,7 +31,7 @@ speech2note transcribe interview.mp3 --language en   # writes notes/interview.md
 
 ## Installation
 
-Requires Python 3.9 or newer. When installed from source, the first run downloads the default `turbo` model
+Requires Python 3.9 or newer. When installed from source, the first run downloads the default `small` model
 (about 1.6 GB, cached afterwards). The desktop installers (below) already contain it.
 
 ```bash
@@ -77,7 +77,7 @@ speech2note info
 
 | Option | Applies to | Meaning |
 |---|---|---|
-| `--model` | all | `turbo` (default), `tiny`, `base`, `small`, `medium`, `large-v1/v2/v3`, `*.en` variants, `distil-*`, or a local model directory. Models other than `turbo` download on first use |
+| `--model` | all | `small` (default), `tiny`, `base`, `medium`, `large-v1/v2/v3`, `turbo`, `*.en` variants, `distil-*`, or a local model directory. Models other than `small` download on first use |
 | `--language` | transcribe, live | Whisper language code such as `en` or `pl`, auto-detected when omitted. In `transcribe`, `file:pl` overrides it per file |
 | `--device` | all | `auto` (default), `cpu` or `cuda` |
 | `--compute-type` | transcribe, live | for example `int8` or `float16`; `auto` by default |
@@ -212,7 +212,7 @@ still labelled "Speaker 1". In the desktop app tick "Identify speakers"; the num
 
 ## Desktop app
 
-A PySide6 window wraps the same engine and always uses the bundled turbo model (there is no model choice; the System
+A PySide6 window wraps the same engine and always uses the bundled small model (there is no model choice; the System
 tab shows which model is used and whether it is bundled, cached or downloaded on first use): a **Files** tab (drag and drop files or folders, a language per file, mixed
 languages and speaker options, per-file status, progress, double-click a finished row to open its note), a **Live** tab (microphone picker, level meter, transcript as it
 arrives) and a **System** tab (detected hardware and auto-chosen settings). Settings are remembered between runs.
@@ -222,16 +222,16 @@ pip install -e ".[gui,live,speakers]"
 speech2note-gui              # or: python -m speech2note.gui
 ```
 
-**Installers** (built by the GitHub Actions workflow `build-desktop.yml`, about 1.2 GB each because they contain the
-turbo model quantised to int8 and the speaker models, so they run fully offline): `Speech2Note-Setup.exe` for Windows,
+**Installers** (built by the GitHub Actions workflow `build-desktop.yml`, about 0.8 GB each because they contain the
+Whisper small model and the speaker models, so they run fully offline): `Speech2Note-Setup.exe` for Windows,
 `Speech2Note.dmg` for macOS and a `.tar.gz` for Linux. They are unsigned, so Windows SmartScreen and macOS Gatekeeper
 ask for confirmation on first start. Details and local builds: [packaging/README.md](packaging/README.md).
 
 The app looks for bundled models in its own `models/` folder. When running from source you can point
-`SPEECH2NOTE_MODELS_DIR` at a folder with the same layout (`whisper/turbo/`, `diarization/`) to use pre-fetched models;
+`SPEECH2NOTE_MODELS_DIR` at a folder with the same layout (`whisper/small/`, `diarization/`) to use pre-fetched models;
 they win over the cache and downloads and are never written to.
 
-Build locally (needs `pip install -e ".[gui,live,speakers]" pyinstaller transformers torch`):
+Build locally (needs `pip install -e ".[gui,live,speakers]" pyinstaller`):
 
 ```bash
 python packaging/fetch_models.py && pyinstaller packaging/speech2note-gui.spec
