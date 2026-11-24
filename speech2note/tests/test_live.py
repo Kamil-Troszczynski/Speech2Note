@@ -298,3 +298,33 @@ def test_full_queue_with_dead_worker_raises_instead_of_blocking_forever(tmp_path
 
     with pytest.raises(TranscriptionError):
         session._submit_blocking(None)
+
+
+class _FailingSounddeviceImport:
+    """Meta-path finder making ``import sounddevice`` fail like it does without a sound server."""
+
+    class PortAudioError(Exception):
+        pass
+
+    def find_spec(self, name, path=None, target=None):
+        if name == "sounddevice":
+            raise self.PortAudioError("Error initializing PortAudio: PulseAudio_Initialize: Can't connect to server")
+        return None
+
+
+@pytest.fixture
+def no_sound_server(monkeypatch):
+    monkeypatch.delitem(sys.modules, "sounddevice", raising=False)
+    monkeypatch.setattr(sys, "meta_path", [_FailingSounddeviceImport(), *sys.meta_path])
+
+
+def test_portaudio_init_failure_on_import_lists_no_devices_with_audio_device_error(no_sound_server):
+    from speech2note.devices import list_input_devices
+
+    with pytest.raises(AudioDeviceError, match="Can't connect to server"):
+        list_input_devices()
+
+
+def test_portaudio_init_failure_on_import_is_audio_device_error_when_starting(no_sound_server):
+    with pytest.raises(AudioDeviceError):
+        SoundDeviceSource(16000).start()

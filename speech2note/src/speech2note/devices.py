@@ -24,11 +24,17 @@ class InputDevice:
 
 
 def import_sounddevice() -> ModuleType:
-    """Import ``sounddevice`` lazily, raising ``DependencyMissingError`` if unavailable."""
+    """Import ``sounddevice`` lazily.
+
+    Raises ``DependencyMissingError`` if the package or PortAudio is missing, and
+    ``AudioDeviceError`` if PortAudio cannot start (e.g. no sound server on a headless machine).
+    """
     try:
         import sounddevice
     except (ImportError, OSError) as exc:
         raise DependencyMissingError(MISSING_PORTAUDIO_MESSAGE) from exc
+    except Exception as exc:  # sounddevice initialises PortAudio on import and raises PortAudioError
+        raise AudioDeviceError(f"Cannot initialise the audio system ({exc}).") from exc
     return sounddevice
 
 

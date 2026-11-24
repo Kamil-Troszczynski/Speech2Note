@@ -290,3 +290,28 @@ def test_output_path_below_a_regular_file_reports_error(harness, window, qtbot, 
     assert title == DIALOG_TITLE
     assert "Cannot create output directory" in message
     assert blocker.read_text() == "file, not folder"
+
+
+def test_window_opens_without_a_sound_server_and_disables_live(harness, monkeypatch):
+    """Headless CI: sounddevice raises PortAudioError while being imported; the window must still open."""
+    import sys
+
+    from speech2note.devices import list_input_devices
+
+    class PortAudioError(Exception):
+        pass
+
+    class NoSoundServer:
+        def find_spec(self, name, path=None, target=None):
+            if name == "sounddevice":
+                raise PortAudioError("PulseAudio_Initialize: Can't connect to server")
+            return None
+
+    monkeypatch.delitem(sys.modules, "sounddevice", raising=False)
+    monkeypatch.setattr(sys, "meta_path", [NoSoundServer(), *sys.meta_path])
+    monkeypatch.setattr(harness, "_list_devices", list_input_devices)
+
+    win = harness.window()
+
+    assert not win.live_tab.start_button.isEnabled()
+    assert "Can't connect to server" in win.live_tab.status_label.text()
