@@ -3,7 +3,20 @@ name: Build desktop app
 on:
   workflow_dispatch:
   push:
+    branches: ["**"]
     tags: ["v*"]
+
+# A newer push to the same branch cancels the build still running for the previous one.
+concurrency:
+  group: build-desktop-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  # The PyInstaller spec and the smoke test fail loudly when the bundled models are missing.
+  SPEECH2NOTE_REQUIRE_MODELS: "1"
 
 jobs:
   build:
@@ -25,17 +38,108 @@ jobs:
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y libportaudio2 libxcb-cursor0 libegl1
         working-directory: .
+
+      # Models: turbo converted to int8 (about 810 MB) plus the diarization models. The result is the
+      # same on every OS, but the cache is per OS (caches are not shared across runner images).
+      - name: Cache bundled models
+        id: models-cache
+        uses: actions/cache@v4
+        with:
+          path: speech2note/packaging/models
+          key: models-${{ runner.os }}-${{ hashFiles('speech2note/packaging/fetch_models.py', 'speech2note/src/speech2note/diarization_models.py') }}
+      - name: Fetch and convert models
+        if: steps.models-cache.outputs.cache-hit != 'true'
+        shell: bash
+        run: |
+          # A throw-away venv keeps torch and transformers out of the app build.
+          python -m venv "$RUNNER_TEMP/fetch-venv"
+          if [ "$RUNNER_OS" = "Windows" ]; then PY="$RUNNER_TEMP/fetch-venv/Scripts/python"; else PY="$RUNNER_TEMP/fetch-venv/bin/python"; fi
+          "$PY" -m pip install --upgrade pip
+          if [ "$RUNNER_OS" = "Linux" ]; then
+            "$PY" -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+          fi
+          "$PY" -m pip install . transformers torch
+          "$PY" packaging/fetch_models.py
+
       - name: Install package and PyInstaller
         run: python -m pip install --upgrade pip && pip install ".[gui,live,speakers]" pyinstaller
         shell: bash
       - name: Build
         run: pyinstaller packaging/speech2note-gui.spec --noconfirm
-      - name: Smoke test the built app
-        run: dist/speech2note-gui/speech2note-gui --smoke-test
+      - name: Smoke test the built app (finds and loads the bundled models)
         shell: bash
+        run: |
+          if [ "$RUNNER_OS" = "macOS" ]; then
+            dist/Speech2Note.app/Contents/MacOS/speech2note-gui --smoke-test
+          else
+            dist/speech2note-gui/speech2note-gui --smoke-test
+          fi
         env:
           QT_QPA_PLATFORM: offscreen
-      - uses: actions/upload-artifact@v4
+
+      # Installers: Windows .exe (Inno Setup), macOS .dmg, Linux .tar.gz.
+      - name: Windows installer
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          if [ "$GITHUB_REF_TYPE" = "tag" ]; then VERSION="${GITHUB_REF_NAME#v}"; else VERSION="0.1.0-dev"; fi
+          iscc "/DAppVersion=$VERSION" packaging/windows/speech2note.iss
+      - name: macOS disk image
+        if: runner.os == 'macOS'
+        run: |
+          mkdir dmg-root
+          cp -R dist/Speech2Note.app dmg-root/
+          ln -s /Applications dmg-root/Applications
+          hdiutil create -volname Speech2Note -srcfolder dmg-root -ov -format UDZO dist/Speech2Note.dmg
+      - name: Linux tarball
+        if: runner.os == 'Linux'
+        run: packaging/linux/make_tarball.sh "${GITHUB_REF_NAME//\//-}"
+        shell: bash
+
+      - name: Upload Windows installer
+        if: runner.os == 'Windows'
+        uses: actions/upload-artifact@v4
         with:
-          name: speech2note-gui-${{ runner.os }}
-          path: speech2note/dist/speech2note-gui
+          name: Speech2Note-Windows-installer
+          path: speech2note/dist/Speech2Note-Setup.exe
+          compression-level: 0
+      - name: Upload macOS disk image
+        if: runner.os == 'macOS'
+        uses: actions/upload-artifact@v4
+        with:
+          name: Speech2Note-macOS-dmg
+          path: speech2note/dist/Speech2Note.dmg
+          compression-level: 0
+      - name: Upload Linux tarball
+        if: runner.os == 'Linux'
+        uses: actions/upload-artifact@v4
+        with:
+          name: Speech2Note-Linux-tarball
+          path: speech2note/dist/Speech2Note-*-linux-*.tar.gz
+          compression-level: 0
+
+  # Keep one set of builds per branch: once every OS built successfully, delete the artifacts that
+  # older runs uploaded for the same branch (or tag). A failed run leaves the previous builds in place.
+  remove-old-builds:
+    name: Remove older builds of this branch
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - uses: actions/github-script@v7
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const branch = process.env.GITHUB_REF_NAME;
+            const artifacts = await github.paginate(github.rest.actions.listArtifactsForRepo,
+              { owner, repo, per_page: 100 });
+            const stale = artifacts.filter(a =>
+              a.name.startsWith("Speech2Note-") &&
+              a.workflow_run && a.workflow_run.head_branch === branch &&
+              a.workflow_run.id !== context.runId);
+            for (const artifact of stale) {
+              await github.rest.actions.deleteArtifact({ owner, repo, artifact_id: artifact.id });
+              core.info(`Deleted ${artifact.name} from run ${artifact.workflow_run.id}`);
+            }
+            core.info(`Removed ${stale.length} older artifact(s) of ${branch}.`);

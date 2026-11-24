@@ -6,9 +6,10 @@ from pathlib import Path
 from typing import List, Optional
 
 from PySide6.QtCore import QMimeData, QSettings
-from PySide6.QtGui import QCloseEvent, QDragEnterEvent, QDropEvent
+from PySide6.QtGui import QCloseEvent, QDragEnterEvent, QDragLeaveEvent, QDropEvent
 from PySide6.QtWidgets import QLabel, QMainWindow, QTabWidget, QVBoxLayout, QWidget
 
+from speech2note.gui.animations import install_button_lift, install_card_lift
 from speech2note.gui.dialogs import Dialogs, QtDialogs
 from speech2note.gui.files_tab import FilesTab
 from speech2note.gui.live_tab import LiveTab
@@ -45,9 +46,10 @@ class MainWindow(QMainWindow):
         self.tabs.addTab(self.live_tab, "Live")
         self.tabs.addTab(self.system_tab, "System")
         self.setCentralWidget(self._build_central())
+        self._add_motion()
         self.setWindowTitle(WINDOW_TITLE)
         self.setAcceptDrops(True)
-        self.resize(900, 700)
+        self.resize(900, 780)
         self._restore()
 
     def _build_central(self) -> QWidget:
@@ -61,13 +63,29 @@ class MainWindow(QMainWindow):
         layout.addWidget(self.tabs, 1)
         return central
 
+    def _add_motion(self) -> None:
+        """Hover lift on buttons and cards.
+
+        Tab pages deliberately get no fade: an opacity effect on a whole page stacks with the
+        children's shadow effects and leaves stale pixels of the previous tab on screen (X11).
+        """
+        install_button_lift(self)
+        install_card_lift(self.files_tab.settings_group)
+        install_card_lift(self.system_tab.card)
+
     def dragEnterEvent(self, event: QDragEnterEvent) -> None:
         if event.mimeData().hasUrls() and not self._is_busy():
             event.acceptProposedAction()
+            self.files_tab.set_drop_active(True)
         else:
             event.ignore()
 
+    def dragLeaveEvent(self, event: QDragLeaveEvent) -> None:
+        self.files_tab.set_drop_active(False)
+        super().dragLeaveEvent(event)
+
     def dropEvent(self, event: QDropEvent) -> None:
+        self.files_tab.set_drop_active(False)
         if self._is_busy():
             event.ignore()
             return

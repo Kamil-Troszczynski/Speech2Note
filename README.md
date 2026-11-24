@@ -7,7 +7,8 @@ Offline speech-to-text app that turns audio / video recordings or your voice int
 
 Speech2Note transcribes audio and video files in parallel or live from your microphone and writes each result as a
 timestamped Markdown note. Recognition runs locally with [faster-whisper](https://github.com/SYSTRAN/faster-whisper)
-on CPU or an NVIDIA GPU, so nothing is uploaded after the model has been downloaded. Decoding goes through PyAV, so no
+and the Whisper **turbo** model (large-v3-turbo) on CPU or an NVIDIA GPU, so nothing is ever uploaded. The desktop
+installers ship the model, so they work offline right after installation. Decoding goes through PyAV, so no
 system ffmpeg is needed.
 
 **Quick start**
@@ -30,7 +31,8 @@ speech2note transcribe interview.mp3 --language en   # writes notes/interview.md
 
 ## Installation
 
-Requires Python 3.9 or newer. The first run downloads the selected model (about 480 MB for `small`).
+Requires Python 3.9 or newer. When installed from source, the first run downloads the default `turbo` model
+(about 1.6 GB, cached afterwards). The desktop installers (below) already contain it.
 
 ```bash
 pip install -e .              # batch mode: transcribe, info
@@ -57,7 +59,7 @@ with a warning.
 ```bash
 # Transcribe files and directories into notes/ (use -o to change the directory)
 speech2note transcribe interview.mp3 recordings/ --language en
-speech2note transcribe recordings/ --workers 4 --model small --overwrite
+speech2note transcribe recordings/ --workers 4 --model small --overwrite   # other sizes: --model
 
 # Live transcription from the microphone (output defaults to notes/live_YYYYMMDD_HHMMSS.md)
 speech2note live --language en --max-chunk-seconds 20
@@ -75,7 +77,7 @@ speech2note info
 
 | Option | Applies to | Meaning |
 |---|---|---|
-| `--model` | all | `tiny`, `base`, `small` (default), `medium`, `large-v1/v2/v3`, `turbo`, `*.en` variants, `distil-*`, or a local model directory |
+| `--model` | all | `turbo` (default), `tiny`, `base`, `small`, `medium`, `large-v1/v2/v3`, `*.en` variants, `distil-*`, or a local model directory. Models other than `turbo` download on first use |
 | `--language` | transcribe, live | Whisper language code such as `en` or `pl`, auto-detected when omitted. In `transcribe`, `file:pl` overrides it per file |
 | `--device` | all | `auto` (default), `cpu` or `cuda` |
 | `--compute-type` | transcribe, live | for example `int8` or `float16`; `auto` by default |
@@ -83,8 +85,7 @@ speech2note info
 | `--workers N` | transcribe | number of parallel workers, auto-sized when omitted |
 | `--multilingual` | transcribe | detect the language of every segment (see Multiple languages) |
 | `--languages en,pl` | transcribe | languages that occur in a recording, restricts detection to them and implies `--multilingual` |
-| `--speakers` | transcribe | identify speakers and write a dialogue (needs the `[speakers]` extra) |
-| `--num-speakers N` | transcribe | exact number of speakers, implies `--speakers` (default: detected automatically) |
+| `--speakers` | transcribe | identify speakers (their number is detected automatically) and write a dialogue (needs the `[speakers]` extra) |
 | `--overwrite` | transcribe, live | overwrite existing `.md` files instead of adding `_1`, `_2`, ... |
 | `-o`, `--output` | live | output file |
 | `--max-chunk-seconds` | live | force a cut after this much continuous speech (default 30) |
@@ -172,7 +173,7 @@ through [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx).
 ```bash
 pip install -e ".[speakers]"
 speech2note transcribe call.mp3 --speakers                 # number of speakers detected automatically
-speech2note transcribe call.mp3 --num-speakers 2 --language en
+speech2note transcribe call.mp3 --speakers --language en
 speech2note transcribe call.mp3 --speakers --multilingual
 ```
 
@@ -183,7 +184,7 @@ speech2note transcribe call.mp3 --speakers --multilingual
 ```
 
 With `--multilingual` the language tag follows the label: `**[00:00:09] Speaker 2:** *(en)* Hello`. A single speaker is
-still labelled "Speaker 1". In the desktop app tick "Identify speakers" and optionally set the number of speakers.
+still labelled "Speaker 1". In the desktop app tick "Identify speakers"; the number of speakers is always detected automatically.
 
 <details>
 <summary>How it works and limits</summary>
@@ -211,7 +212,8 @@ still labelled "Speaker 1". In the desktop app tick "Identify speakers" and opti
 
 ## Desktop app
 
-A PySide6 window wraps the same engine: a **Files** tab (drag and drop files or folders, a language per file, mixed
+A PySide6 window wraps the same engine and always uses the bundled turbo model (there is no model choice; the System
+tab shows which model is used and whether it is bundled, cached or downloaded on first use): a **Files** tab (drag and drop files or folders, a language per file, mixed
 languages and speaker options, per-file status, progress, double-click a finished row to open its note), a **Live** tab (microphone picker, level meter, transcript as it
 arrives) and a **System** tab (detected hardware and auto-chosen settings). Settings are remembered between runs.
 
@@ -220,7 +222,20 @@ pip install -e ".[gui,live,speakers]"
 speech2note-gui              # or: python -m speech2note.gui
 ```
 
-Standalone builds for Linux, macOS and Windows are described in [packaging/README.md](packaging/README.md).
+**Installers** (built by the GitHub Actions workflow `build-desktop.yml`, about 1.2 GB each because they contain the
+turbo model quantised to int8 and the speaker models, so they run fully offline): `Speech2Note-Setup.exe` for Windows,
+`Speech2Note.dmg` for macOS and a `.tar.gz` for Linux. They are unsigned, so Windows SmartScreen and macOS Gatekeeper
+ask for confirmation on first start. Details and local builds: [packaging/README.md](packaging/README.md).
+
+The app looks for bundled models in its own `models/` folder. When running from source you can point
+`SPEECH2NOTE_MODELS_DIR` at a folder with the same layout (`whisper/turbo/`, `diarization/`) to use pre-fetched models;
+they win over the cache and downloads and are never written to.
+
+Build locally (needs `pip install -e ".[gui,live,speakers]" pyinstaller transformers torch`):
+
+```bash
+python packaging/fetch_models.py && pyinstaller packaging/speech2note-gui.spec
+```
 
 <details>
 <summary>Desktop troubleshooting</summary>
@@ -269,7 +284,7 @@ transcript are escaped so the text cannot break the note's formatting.
   PortAudio package for your OS (see Installation).
 - **Hugging Face Hub rate-limit or unauthenticated-request warning**: the model download works without a token, but
   you can set the `HF_TOKEN` environment variable to a read token to avoid throttling.
-- **Where are models stored?** In the Hugging Face cache, `~/.cache/huggingface/hub` by default; override it with
+- **Where are models stored?** The desktop installers keep theirs in the app folder. Otherwise, in the Hugging Face cache, `~/.cache/huggingface/hub` by default; override it with
   `HF_HOME` or `HF_HUB_CACHE`. Pass a local directory to `--model` to use a model you downloaded yourself.
 - **CUDA errors**: run `speech2note info` to see what was detected, or force the CPU with `--device cpu`.
 

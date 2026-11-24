@@ -10,7 +10,7 @@ from typing import Mapping, Optional, Sequence, Tuple
 from speech2note.exceptions import ConfigError
 
 DEVICES = ("auto", "cpu", "cuda")
-DEFAULT_MODEL = "small"
+DEFAULT_MODEL = "turbo"
 SUGGESTED_MODELS = (
     "tiny", "tiny.en", "base", "base.en", "small", "small.en", "medium", "medium.en",
     "large-v1", "large-v2", "large-v3", "turbo", "distil-large-v3",
@@ -115,13 +115,10 @@ class BatchConfig:
     multilingual: bool = False
     languages: Tuple[str, ...] = ()
     speakers: bool = False
-    num_speakers: Optional[int] = None
 
     def __post_init__(self) -> None:
         if self.workers is not None and self.workers < 1:
             raise ConfigError("The number of workers must be >= 1.")
-        if self.num_speakers is not None and self.num_speakers < 1:
-            raise ConfigError("The number of speakers must be >= 1.")
         object.__setattr__(self, "file_languages", {
             path: validate_language(code) for path, code in self.file_languages.items()})
         object.__setattr__(self, "languages", tuple(dict.fromkeys(
@@ -134,8 +131,8 @@ class BatchConfig:
 
     @property
     def identify_speakers(self) -> bool:
-        """Speaker identification is on when requested, or implied by a fixed count."""
-        return self.speakers or self.num_speakers is not None
+        """Speaker identification is on when requested (the speaker count is always automatic)."""
+        return self.speakers
 
 
 @dataclass(frozen=True)

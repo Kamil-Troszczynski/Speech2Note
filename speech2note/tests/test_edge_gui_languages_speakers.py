@@ -15,7 +15,7 @@ import pytest
 pytest.importorskip("PySide6")
 pytest.importorskip("pytestqt")
 
-from PySide6.QtWidgets import QCheckBox, QSpinBox  # noqa: E402
+from PySide6.QtWidgets import QCheckBox, QLabel, QSpinBox  # noqa: E402
 
 from speech2note.diarization import SpeakerTurn  # noqa: E402
 from speech2note.engine import Segment, Word  # noqa: E402
@@ -86,9 +86,9 @@ def _speaker_services(turns=None, requested=None, check_error=None):
         if check_error is not None:
             raise check_error
 
-    def make(num_speakers: Optional[int]):
+    def make():
         if requested is not None:
-            requested.append(num_speakers)
+            requested.append(None)
         return lambda: FakeDiarizer(turns)
 
     return {"check_speakers": check, "make_diarizer": make}
@@ -210,25 +210,19 @@ def test_unchecked_identify_speakers_never_touches_the_diarizer(harness, audio_f
     assert requested == [] and file_statuses(window) == ["Done"]
 
 
-def test_speakers_spin_is_enabled_only_with_the_checkbox(harness):
-    window = _window(harness)
-    spin = window.files_tab.speakers_spin
+def test_files_tab_has_no_speaker_count_widget(harness):
+    tab = _window(harness).files_tab
 
-    assert not spin.isEnabled()
-    window.files_tab.speakers_check.setChecked(True)
-    assert spin.isEnabled()
-    window.files_tab.speakers_check.setChecked(False)
-    assert not spin.isEnabled()
+    assert [spin.specialValueText() for spin in tab.findChildren(QSpinBox)] == ["Auto"]  # workers only
+    assert not any(label.text().strip().lower().startswith("speakers") for label in tab.findChildren(QLabel))
+    assert tab.speakers_check.text() == "Identify speakers"
 
 
-def test_speakers_spin_zero_means_auto_and_reaches_the_factory_as_none(harness, audio_factory, qtbot):
+def test_speakers_are_always_automatic_and_reach_the_factory(harness, audio_factory, qtbot):
     requested: List[Optional[int]] = []
     window = _window(harness, **_speaker_services(requested=requested))
     window.files_tab.add_paths([audio_factory.audio("a.wav")])
     window.files_tab.speakers_check.setChecked(True)
-    window.files_tab.speakers_spin.setValue(0)
-
-    assert window.files_tab.current_settings().num_speakers is None
     window.files_tab.start()
     wait_idle(qtbot, window)
 
@@ -277,11 +271,10 @@ def test_diarizer_error_fails_one_row_and_keeps_its_message(harness, audio_facto
                 raise DiarizationError("the second recording confused the clustering")
             return [SpeakerTurn(0.0, 10.0, 0)]
 
-    services_fields = {"check_speakers": lambda: None, "make_diarizer": lambda n: Flaky}
+    services_fields = {"check_speakers": lambda: None, "make_diarizer": lambda: Flaky}
     window = _window(harness, **services_fields)
     window.files_tab.add_paths([audio_factory.audio("a.wav"), audio_factory.audio("b.wav")])
     window.files_tab.speakers_check.setChecked(True)
-    window.files_tab.speakers_spin.setValue(0)
     window.files_tab.workers_spin.setValue(1)  # one worker: the second file hits the second call
 
     window.files_tab.start()
@@ -292,7 +285,7 @@ def test_diarizer_error_fails_one_row_and_keeps_its_message(harness, audio_facto
 
 
 def test_download_failure_for_speaker_models_is_shown_per_row(harness, audio_factory, qtbot):
-    def factory_for(_n):
+    def factory_for():
         def build():
             raise ModelDownloadError("speaker model download failed")
         return build
@@ -308,17 +301,14 @@ def test_download_failure_for_speaker_models_is_shown_per_row(harness, audio_fac
     assert file_details(window) == ["speaker model download failed"]
 
 
-def test_speaker_settings_persist_auto_as_zero_and_restore_it(harness, qtbot):
+def test_speaker_checkbox_persists_and_restores(harness, qtbot):
     window = _window(harness)
     window.files_tab.speakers_check.setChecked(True)
-    window.files_tab.speakers_spin.setValue(0)
     window.close()
 
     restored = _window(harness)
 
     assert restored.files_tab.speakers_check.isChecked()
-    assert restored.files_tab.speakers_spin.value() == 0
-    assert restored.files_tab.current_settings().num_speakers is None
 
 
 
@@ -329,12 +319,10 @@ def test_language_and_speaker_controls_are_locked_during_a_run_and_restored_afte
     window.files_tab.add_paths([audio_factory.audio("a.wav")])
     window.files_tab.multilingual_check.setChecked(True)
     window.files_tab.speakers_check.setChecked(True)
-    window.files_tab.speakers_spin.setValue(2)
 
     window.files_tab.start()
     controls = [_combo(window, 0), window.files_tab.multilingual_check,
-                window.files_tab.languages_edit, window.files_tab.speakers_check,
-                window.files_tab.speakers_spin]
+                window.files_tab.languages_edit, window.files_tab.speakers_check]
     assert not any(widget.isEnabled() for widget in controls)
 
     wait_idle(qtbot, window)
@@ -352,4 +340,4 @@ def test_live_tab_has_no_speaker_option(harness):
 
     assert not any("speaker" in label for label in checkbox_labels)
     assert not any("speaker" in (spin.toolTip() or "").lower() for spin in spins)
-    assert not hasattr(live, "speakers_check") and not hasattr(live, "speakers_spin")
+    assert not hasattr(live, "speakers_check")

@@ -17,8 +17,10 @@ import threading
 import urllib.request
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Optional
 from urllib.parse import quote
 
+from speech2note.bundled import bundled_diarization_dir
 from speech2note.cache import (
     Opener,
     cache_error,
@@ -59,8 +61,18 @@ def models_dir() -> Path:
     return user_cache_dir() / "diarization"
 
 
-def _expected_paths() -> DiarizationModels:
-    return DiarizationModels(models_dir() / SEGMENTATION_MODEL, models_dir() / EMBEDDING_FILE)
+def _expected_paths(folder: Optional[Path] = None) -> DiarizationModels:
+    folder = folder or models_dir()
+    return DiarizationModels(folder / SEGMENTATION_MODEL, folder / EMBEDDING_FILE)
+
+
+def bundled_diarization_models() -> Optional[DiarizationModels]:
+    """The models shipped with the app when both files are present and intact, else None."""
+    folder = bundled_diarization_dir()
+    if folder is None:
+        return None
+    paths = _expected_paths(folder)
+    return paths if _is_intact(paths.segmentation) and _is_intact(paths.embedding) else None
 
 
 def _is_intact(path: Path) -> bool:
@@ -72,7 +84,9 @@ def _is_intact(path: Path) -> bool:
 
 
 def diarization_models_cached() -> bool:
-    """True when both model files are already in the cache and intact."""
+    """True when both model files are bundled or already in the cache and intact."""
+    if bundled_diarization_models() is not None:
+        return True
     paths = _expected_paths()
     return _is_intact(paths.segmentation) and _is_intact(paths.embedding)
 
@@ -86,14 +100,27 @@ def speaker_support_status() -> str:
     """One-line description for ``speech2note info`` and the System tab."""
     if not sherpa_installed():
         return f"not installed ({INSTALL_HINT})"
+    if bundled_diarization_models() is not None:
+        return "available (models bundled)"
     if diarization_models_cached():
         return "available (models cached)"
     return "available (models are downloaded on first use, about 40 MB)"
 
 
 def ensure_diarization_models(opener: Opener = urllib.request.urlopen) -> DiarizationModels:
-    """Return the model paths, downloading whatever is missing or damaged (thread-safe)."""
-    paths = _expected_paths()
+    """Return the model paths, downloading whatever is missing or damaged (thread-safe).
+
+    Bundled files win and are never written to; the user cache is the fallback.
+    """
+    bundled = bundled_diarization_models()
+    if bundled is not None:
+        return bundled
+    return download_diarization_models(models_dir(), opener)
+
+
+def download_diarization_models(folder: Path, opener: Opener = urllib.request.urlopen) -> DiarizationModels:
+    """Make sure both verified model files exist in ``folder``, downloading missing or damaged ones."""
+    paths = _expected_paths(folder)
     with _DOWNLOAD_LOCK:
         if not _is_intact(paths.embedding):
             download_atomic(EMBEDDING_URL, paths.embedding, opener, MODEL_SHA256.get(EMBEDDING_FILE))

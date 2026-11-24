@@ -68,34 +68,29 @@ def test_identify_speakers_builds_a_dialogue(harness, audio_factory, qtbot, tmp_
     requested = []
     services = replace(
         harness.services(), check_speakers=lambda: None,
-        make_diarizer=lambda n: requested.append(n) or (lambda: Diarizer()),
+        make_diarizer=lambda: requested.append(None) or (lambda: Diarizer()),
     )
     window = MainWindow(services, harness.settings(), harness.dialogs)
     harness._windows.append(window)
     window.files_tab.output_edit.setText(str(tmp_path / "out"))
     window.files_tab.add_paths([audio_factory.audio("a.wav")])
     window.files_tab.speakers_check.setChecked(True)
-    window.files_tab.speakers_spin.setValue(2)
 
     window.files_tab.start()
     wait_idle(qtbot, window)
 
-    assert file_statuses(window) == ["Done"] and requested == [2]
+    assert file_statuses(window) == ["Done"] and requested == [None]
     assert "Speaker 2:" in (tmp_path / "out" / "a.md").read_text(encoding="utf-8")
 
 
-def test_speaker_settings_are_persisted_and_the_spin_needs_the_checkbox(harness):
+def test_speaker_setting_is_persisted(harness):
     window = harness.window()
     window.files_tab.speakers_check.setChecked(True)
-    window.files_tab.speakers_spin.setValue(3)
     window.close()
 
     restored = harness.window()
 
-    settings = restored.files_tab.current_settings()
-    assert settings.speakers and settings.num_speakers == 3
-    restored.files_tab.speakers_check.setChecked(False)
-    assert restored.files_tab.current_settings().num_speakers is None
+    assert restored.files_tab.current_settings().speakers
 
 
 def test_invalid_candidate_languages_show_an_error_and_valid_ones_persist(harness, audio_factory):

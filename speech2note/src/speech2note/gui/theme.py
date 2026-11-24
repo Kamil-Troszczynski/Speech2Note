@@ -11,7 +11,7 @@ from pathlib import Path
 from string import Template
 
 from PySide6.QtGui import QColor, QPalette
-from PySide6.QtWidgets import QApplication, QPushButton
+from PySide6.QtWidgets import QApplication, QLayout, QPushButton
 
 ASSETS_DIR = Path(__file__).with_name("assets")
 
@@ -32,6 +32,13 @@ TEXT = "#3B2F28"
 MUTED = "#8C7B6F"
 DISABLED_BG = "#F1E6DC"
 DISABLED_TEXT = "#B4A497"
+# Muted status colours (table status column).
+STATUS_DONE = "#6E8B6B"
+STATUS_FAILED = "#B4544B"
+STATUS_ACTIVE = WIDGET
+STATUS_MUTED = MUTED
+
+PAGE_MARGIN, PAGE_SPACING = 16, 10
 
 ROLE_PROPERTY = "role"
 PRIMARY = "primary"
@@ -143,6 +150,12 @@ def apply_theme(app: QApplication) -> None:
     app.setStyle("Fusion")
     app.setPalette(_palette())
     app.setStyleSheet(stylesheet())
+
+
+def style_page(layout: QLayout) -> None:
+    """Shared margins and spacing of the tab pages."""
+    layout.setContentsMargins(PAGE_MARGIN, PAGE_MARGIN - 4, PAGE_MARGIN, PAGE_MARGIN - 4)
+    layout.setSpacing(PAGE_SPACING)
 
 
 def set_role(button: QPushButton, role: str) -> None:

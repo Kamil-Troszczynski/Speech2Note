@@ -12,6 +12,7 @@ from typing import List, Optional, Tuple
 
 from speech2note.config import EngineConfig
 from speech2note.diarization_models import speaker_support_status
+from speech2note.engine import model_source
 from speech2note.hardware import HardwareInfo, WorkerPlan, plan_workers, resolve_device
 from speech2note.markdown_writer import OutputPathAllocator
 
@@ -36,6 +37,7 @@ class SystemSummary:
     compute_type: str
     plan: WorkerPlan
     speakers: str
+    model_source: str = ""
 
     def rows(self) -> List[Tuple[str, str]]:
         """Label/value pairs ready for display."""
@@ -45,7 +47,7 @@ class SystemSummary:
             ("CPU cores", str(hw.cpu_cores)),
             ("Available RAM", f"{hw.ram_available_mb} MB"),
             ("CUDA GPUs", gpu),
-            ("Model", self.model),
+            ("Model", f"{self.model} ({self.model_source})" if self.model_source else self.model),
             ("Device", self.device),
             ("Compute type", self.compute_type),
             ("Workers (auto)",
@@ -74,7 +76,7 @@ def summarize_system(hw: HardwareInfo, model: str, requested_device: str) -> Sys
     """Describe what auto-configuration would choose on this machine."""
     device, compute_type = resolve_device(requested_device, hw)
     plan = plan_workers(None, hw.cpu_cores, hw, model, device)
-    return SystemSummary(hw, model, device, compute_type, plan, speaker_support_status())
+    return SystemSummary(hw, model, device, compute_type, plan, speaker_support_status(), model_source(model))
 
 
 def resolve_live_output(requested: Optional[Path], overwrite: bool) -> Path:

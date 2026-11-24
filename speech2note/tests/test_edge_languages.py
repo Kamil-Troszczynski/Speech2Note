@@ -309,21 +309,20 @@ def test_cli_invalid_language_list_is_usage_error_and_does_no_work(tmp_path, aud
     assert not out.exists() and whisper_stub.instances == []
 
 
-@pytest.mark.parametrize("value", ["0", "-1", "two", "1.5"])
-def test_num_speakers_must_be_a_positive_integer(tmp_path, audio_factory, value, monkeypatch):
+@pytest.mark.parametrize("value", ["0", "2", "two"])
+def test_num_speakers_option_is_rejected(tmp_path, audio_factory, value, capsys):
     talk = audio_factory.audio("a.wav")
-    monkeypatch.setattr(cli, "require_speaker_support", lambda: None)
 
     assert cli.main(["transcribe", str(talk), "--num-speakers", value, "-o", str(tmp_path / "out")]) == 2
+    assert "--num-speakers" in capsys.readouterr().err
 
 
-def test_num_speakers_implies_speakers_and_reaches_the_diarizer(tmp_path, audio_factory, whisper_stub,
-                                                                monkeypatch):
-    created: List[Optional[int]] = []
+def test_speakers_flag_uses_automatic_clustering(tmp_path, audio_factory, whisper_stub, monkeypatch):
+    created: List[dict] = []
 
     class FakeSherpa:
-        def __init__(self, num_speakers=None, **_):
-            created.append(num_speakers)
+        def __init__(self, *args, **kwargs):
+            created.append({"args": args, "kwargs": kwargs})
 
         def diarize(self, audio, sample_rate=16000):
             return []
@@ -332,9 +331,9 @@ def test_num_speakers_implies_speakers_and_reaches_the_diarizer(tmp_path, audio_
     monkeypatch.setattr(cli, "SherpaDiarizer", FakeSherpa)
     talk = audio_factory.audio("a.wav")
 
-    assert cli.main(["transcribe", str(talk), "--num-speakers", "3", "-o", str(tmp_path / "out")]) == 0
+    assert cli.main(["transcribe", str(talk), "--speakers", "-o", str(tmp_path / "out")]) == 0
 
-    assert created == [3]
+    assert created == [{"args": (), "kwargs": {}}]
 
 
 def test_live_speakers_flag_is_refused_without_creating_a_note(tmp_path, capsys):

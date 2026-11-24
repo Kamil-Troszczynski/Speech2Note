@@ -97,7 +97,7 @@ def test_speakers_run_on_shared_audio_with_word_timestamps(tmp_path, fake_factor
     segments = [Segment(0.0, 2.0, "Hi there", words=(Word(" Hi", 0.0, 1.0), Word(" there", 1.0, 2.0)))]
     factory = fake_factory(segments=segments)
     diarizer = FakeDiarizer([SpeakerTurn(0.0, 1.0, 7), SpeakerTurn(1.0, 2.0, 3)])
-    config = BatchConfig([audio], tmp_path / "out", num_speakers=2)
+    config = BatchConfig([audio], tmp_path / "out", speakers=True)
 
     report = BatchTranscriber(factory, config, 1, "fake", diarizer_factory=lambda: diarizer).run([audio])
 
@@ -114,9 +114,9 @@ def test_speakers_without_a_diarizer_factory_is_a_config_error(tmp_path, fake_fa
         BatchTranscriber(fake_factory(), BatchConfig([], tmp_path, speakers=True), 1, "fake")
 
 
-def test_num_speakers_must_be_positive():
-    with pytest.raises(ConfigError):
-        BatchConfig(num_speakers=0)
+def test_identify_speakers_reflects_the_speakers_flag():
+    assert BatchConfig(speakers=True).identify_speakers
+    assert not BatchConfig().identify_speakers
 
 
 
@@ -197,11 +197,6 @@ def test_dialogue_with_language_tags():
 
 
 
-def test_cli_rejects_zero_speakers(tmp_path, capsys):
-    file = tmp_path / "a.wav"
-    file.write_bytes(b"x")
-
-    assert main(["transcribe", str(file), "--num-speakers", "0"]) == 2
 
 
 def test_live_mode_refuses_speakers(capsys):

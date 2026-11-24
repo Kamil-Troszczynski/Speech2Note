@@ -1,4 +1,4 @@
-"""Model and language selectors shared by the Files and Live tabs."""
+"""Language selector shared by the Files and Live tabs (the model is always the bundled turbo)."""
 
 from __future__ import annotations
 
@@ -6,7 +6,7 @@ from typing import Optional
 
 from PySide6.QtWidgets import QComboBox, QFormLayout
 
-from speech2note.config import LANGUAGE_NAMES, SUGGESTED_MODELS
+from speech2note.config import LANGUAGE_NAMES
 
 AUTO_LANGUAGE_LABEL = "Auto-detect"
 
@@ -25,25 +25,13 @@ def select_language(combo: QComboBox, code: Optional[str]) -> None:
 
 
 class EngineChoices:
-    """A model combo (editable, to allow a local directory) and a language combo."""
+    """The language combo of a tab."""
 
     def __init__(self) -> None:
-        self.model_combo = QComboBox()
-        self.model_combo.setEditable(True)
-        self.model_combo.addItems(SUGGESTED_MODELS)
         self.language_combo = make_language_combo()
 
     def add_to(self, form: QFormLayout, language_label: str = "Language:") -> None:
-        form.addRow("Model:", self.model_combo)
         form.addRow(language_label, self.language_combo)
-
-    @property
-    def model(self) -> str:
-        return self.model_combo.currentText().strip()
-
-    @model.setter
-    def model(self, value: str) -> None:
-        self.model_combo.setCurrentText(value)
 
     @property
     def language(self) -> Optional[str]:
@@ -54,5 +42,4 @@ class EngineChoices:
         select_language(self.language_combo, code)
 
     def set_enabled(self, enabled: bool) -> None:
-        self.model_combo.setEnabled(enabled)
         self.language_combo.setEnabled(enabled)

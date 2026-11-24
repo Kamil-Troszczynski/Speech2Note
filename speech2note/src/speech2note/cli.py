@@ -54,8 +54,6 @@ def build_parser() -> argparse.ArgumentParser:
                                  "(restricts detection; implies --multilingual)")
     transcribe.add_argument("--speakers", action="store_true",
                             help="identify speakers and write the transcript as a dialogue")
-    transcribe.add_argument("--num-speakers", type=int,
-                            help="exact number of speakers (implies --speakers; default: auto)")
     _add_engine_options(transcribe)
 
     live = commands.add_parser("live", help="transcribe live from the microphone")
@@ -74,7 +72,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def _add_engine_options(parser: argparse.ArgumentParser) -> None:
-    parser.add_argument("--model", default=EngineConfig.model_size, help="model size or local model directory (default: small)")
+    parser.add_argument("--model", default=EngineConfig.model_size, help="model size or local model directory (default: turbo; other sizes download on first use)")
     parser.add_argument("--language", help="language code, e.g. en (default: auto-detect)")
     parser.add_argument("--device", choices=DEVICES, default="auto", help="compute device (default: auto)")
     parser.add_argument("--compute-type", default="auto", help="e.g. int8, float16 (default: auto)")
@@ -105,9 +103,9 @@ def _factory(config: EngineConfig) -> TranscriberFactory:
     return lambda: WhisperTranscriber(config)
 
 
-def _diarizer_factory(batch: BatchConfig) -> DiarizerFactory:
+def _diarizer_factory() -> DiarizerFactory:
     require_speaker_support()
-    return lambda: SherpaDiarizer(batch.num_speakers)
+    return lambda: SherpaDiarizer()
 
 
 def run_transcribe(args: argparse.Namespace) -> int:
@@ -120,9 +118,9 @@ def run_transcribe(args: argparse.Namespace) -> int:
         overwrite=args.overwrite,
         file_languages={path: lang for path, lang in files.items() if lang},
         multilingual=args.multilingual, languages=parse_language_list(args.languages),
-        speakers=args.speakers, num_speakers=args.num_speakers,
+        speakers=args.speakers,
     )
-    diarizer_factory = _diarizer_factory(batch) if batch.identify_speakers else None
+    diarizer_factory = _diarizer_factory() if batch.identify_speakers else None
     plan = plan_batch(engine, batch.workers, len(files), detect_hardware())
     resolved = plan.engine
     print(f"Files: {len(files)}, workers: {plan.workers}, device: {resolved.device} "

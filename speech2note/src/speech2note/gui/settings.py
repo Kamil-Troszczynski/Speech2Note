@@ -1,4 +1,6 @@
-"""Persistent GUI settings stored in ``QSettings``; invalid values fall back to defaults."""
+"""Persistent GUI settings stored in ``QSettings``; invalid values fall back to defaults.
+
+Keys of removed options (e.g. ``files/model``) are simply ignored."""
 
 from __future__ import annotations
 
@@ -7,18 +9,16 @@ from typing import Any, Optional
 
 from PySide6.QtCore import QByteArray, QSettings
 
-from speech2note.config import DEFAULT_MODEL, validate_language, validate_model
+from speech2note.config import validate_language
 from speech2note.exceptions import ConfigError
 
 MAX_WORKERS = 64
-MAX_SPEAKERS = 20
 
 
 @dataclass
 class FilesSettings:
     """Options of the Files tab."""
 
-    model: str = DEFAULT_MODEL
     language: Optional[str] = None
     workers: Optional[int] = None
     output_dir: str = "notes"
@@ -26,14 +26,12 @@ class FilesSettings:
     multilingual: bool = False
     languages: str = ""
     speakers: bool = False
-    num_speakers: Optional[int] = None
 
 
 @dataclass
 class LiveSettings:
     """Options of the Live tab."""
 
-    model: str = DEFAULT_MODEL
     language: Optional[str] = None
     microphone: str = ""
     output: str = ""
@@ -48,7 +46,6 @@ class SettingsStore:
     def load_files(self) -> FilesSettings:
         defaults = FilesSettings()
         return FilesSettings(
-            model=self._model("files/model"),
             language=self._language("files/language"),
             workers=self._workers("files/workers"),
             output_dir=self._text("files/output_dir", defaults.output_dir),
@@ -56,11 +53,9 @@ class SettingsStore:
             multilingual=self._flag("files/multilingual", defaults.multilingual),
             languages=self._text("files/languages", defaults.languages),
             speakers=self._flag("files/speakers", defaults.speakers),
-            num_speakers=self._positive_int("files/num_speakers", MAX_SPEAKERS),
         )
 
     def save_files(self, s: FilesSettings) -> None:
-        self._qs.setValue("files/model", s.model)
         self._qs.setValue("files/language", s.language or "")
         self._qs.setValue("files/workers", s.workers or 0)
         self._qs.setValue("files/output_dir", s.output_dir)
@@ -68,18 +63,15 @@ class SettingsStore:
         self._qs.setValue("files/multilingual", s.multilingual)
         self._qs.setValue("files/languages", s.languages)
         self._qs.setValue("files/speakers", s.speakers)
-        self._qs.setValue("files/num_speakers", s.num_speakers or 0)
 
     def load_live(self) -> LiveSettings:
         return LiveSettings(
-            model=self._model("live/model"),
             language=self._language("live/language"),
             microphone=self._text("live/microphone", ""),
             output=self._text("live/output", ""),
         )
 
     def save_live(self, s: LiveSettings) -> None:
-        self._qs.setValue("live/model", s.model)
         self._qs.setValue("live/language", s.language or "")
         self._qs.setValue("live/microphone", s.microphone)
         self._qs.setValue("live/output", s.output)
@@ -103,13 +95,6 @@ class SettingsStore:
         if isinstance(value, bool):
             return value
         return {"true": True, "false": False}.get(str(value).lower(), default)
-
-    def _model(self, key: str) -> str:
-        value = self._text(key, DEFAULT_MODEL)
-        try:
-            return validate_model(value)
-        except ConfigError:
-            return DEFAULT_MODEL
 
     def _language(self, key: str) -> Optional[str]:
         value = self._text(key, "") or None

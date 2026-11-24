@@ -103,7 +103,7 @@ def test_corrupt_stored_settings_fall_back_to_defaults(qtbot, tmp_path, dialogs)
     qtbot.addWidget(win)
 
     current = win.files_tab.current_settings()
-    assert (current.model, current.workers, current.language) == ("small", None, None)
+    assert (current.workers, current.language) == (None, None)
 
 
 @pytest.mark.parametrize("rms, expected", [(0.0, 0), (0.125, 50), (5.0, 100)])

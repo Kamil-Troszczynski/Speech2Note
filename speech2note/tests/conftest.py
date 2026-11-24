@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Callable, List, Optional, Sequence, Set, Union
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+os.environ.setdefault("SPEECH2NOTE_NO_ANIMATIONS", "1")  # instant transitions keep GUI tests deterministic
 
 import av
 import numpy as np
@@ -24,6 +25,12 @@ _AUDIO_CODECS = {
     ".mp3": "libmp3lame",
     ".mp4": "aac",
 }
+
+
+@pytest.fixture(autouse=True)
+def _no_bundled_models(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Tests never pick up a models directory from the developer's environment."""
+    monkeypatch.delenv("SPEECH2NOTE_MODELS_DIR", raising=False)
 
 
 class FakeTranscriber:

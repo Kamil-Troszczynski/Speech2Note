@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, Callable, List, Optional, Protocol
+from typing import Any, Callable, List, Protocol
 
 import numpy as np
 
@@ -11,7 +11,7 @@ from speech2note.diarization_models import INSTALL_HINT, ensure_diarization_mode
 from speech2note.exceptions import DependencyMissingError, DiarizationError
 
 SAMPLE_RATE = 16000
-CLUSTER_THRESHOLD = 0.5  # used when the number of speakers is not fixed
+CLUSTER_THRESHOLD = 0.5  # the speaker count is always estimated automatically
 MIN_DURATION_ON = 0.3
 MIN_DURATION_OFF = 0.5
 DEFAULT_THREADS = 2
@@ -53,12 +53,11 @@ def _import_sherpa() -> Any:
 class SherpaDiarizer:
     """``Diarizer`` backed by ``sherpa_onnx.OfflineSpeakerDiarization``.
 
-    Models are fetched on first use (see ``diarization_models``). ``num_speakers``
-    fixes the speaker count; ``None`` lets clustering decide. Not thread-safe: use one
-    instance per thread.
+    Models are fetched on first use (see ``diarization_models``). The number of
+    speakers is estimated by clustering. Not thread-safe: use one instance per thread.
     """
 
-    def __init__(self, num_speakers: Optional[int] = None, num_threads: int = DEFAULT_THREADS) -> None:
+    def __init__(self, num_threads: int = DEFAULT_THREADS) -> None:
         sherpa = _import_sherpa()
         models = ensure_diarization_models()
         config = sherpa.OfflineSpeakerDiarizationConfig(
@@ -72,7 +71,7 @@ class SherpaDiarizer:
                 model=str(models.embedding), num_threads=num_threads
             ),
             clustering=sherpa.FastClusteringConfig(
-                num_clusters=num_speakers or -1, threshold=CLUSTER_THRESHOLD
+                num_clusters=-1, threshold=CLUSTER_THRESHOLD
             ),
             min_duration_on=MIN_DURATION_ON,
             min_duration_off=MIN_DURATION_OFF,

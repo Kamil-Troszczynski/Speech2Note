@@ -32,9 +32,9 @@ def open_in_desktop(path: Path) -> None:
     QDesktopServices.openUrl(QUrl.fromLocalFile(str(path.absolute())))
 
 
-def sherpa_diarizer_factory(num_speakers: Optional[int]) -> DiarizerFactory:
-    """Factory creating a real sherpa-onnx diarizer."""
-    return lambda: SherpaDiarizer(num_speakers)
+def sherpa_diarizer_factory() -> DiarizerFactory:
+    """Factory creating a real sherpa-onnx diarizer (the speaker count is automatic)."""
+    return SherpaDiarizer
 
 
 @dataclass(frozen=True)
@@ -46,5 +46,5 @@ class Services:
     list_devices: Callable[[], List[InputDevice]] = list_input_devices
     make_source: Callable[[int, Optional[int]], AudioSource] = sounddevice_source
     open_path: Callable[[Path], None] = open_in_desktop
-    make_diarizer: Callable[[Optional[int]], DiarizerFactory] = sherpa_diarizer_factory
+    make_diarizer: Callable[[], DiarizerFactory] = sherpa_diarizer_factory
     check_speakers: Callable[[], None] = require_speaker_support

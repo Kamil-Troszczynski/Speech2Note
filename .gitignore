@@ -6,3 +6,4 @@ notes/
 dist/
 build/
 v_tests/
+speech2note/packaging/models/

@@ -6,6 +6,7 @@ from PySide6.QtWidgets import QFormLayout, QGroupBox, QHBoxLayout, QLabel, QPush
 
 from speech2note.config import DEFAULT_MODEL
 from speech2note.gui.services import Services
+from speech2note.gui.theme import style_page
 from speech2note.planning import summarize_system
 
 
@@ -15,7 +16,7 @@ class SystemTab(QWidget):
     def __init__(self, services: Services) -> None:
         super().__init__()
         self._services = services
-        card = QGroupBox("Hardware and automatic settings")
+        self.card = card = QGroupBox("Hardware and automatic settings")
         self._form = QFormLayout(card)
         refresh = QPushButton("Refresh")
         refresh.clicked.connect(self.refresh)
@@ -23,6 +24,7 @@ class SystemTab(QWidget):
         button_row.addWidget(refresh)
         button_row.addStretch(1)
         layout = QVBoxLayout(self)
+        style_page(layout)
         layout.addWidget(card)
         layout.addLayout(button_row)
         layout.addStretch(1)

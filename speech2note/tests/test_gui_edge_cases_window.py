@@ -116,18 +116,14 @@ def test_closing_during_live_session_without_confirmation_keeps_recording(harnes
 
 
 def test_settings_round_trip_through_a_new_window(harness, tmp_path):
-    model_dir = tmp_path / "models" / "my-model"
-    model_dir.mkdir(parents=True)
     harness.devices = [InputDevice(1, "Mic A", True), InputDevice(4, "Mic B", False)]
     store = harness.settings()
     first = harness.window(settings=store)
     ft, lt = first.files_tab, first.live_tab
-    ft.choices.model = "medium"
     ft.choices.language = "pl"
     ft.workers_spin.setValue(3)
     ft.output_edit.setText(str(tmp_path / "custom"))
     ft.overwrite_check.setChecked(True)
-    lt.choices.model = str(model_dir)
     lt.choices.language = "de"
     lt.output_edit.setText(str(tmp_path / "live.md"))
     lt.mic_combo.setCurrentIndex(lt.mic_combo.findText("Mic B"))
@@ -137,11 +133,11 @@ def test_settings_round_trip_through_a_new_window(harness, tmp_path):
     second = harness.window(settings=harness.settings())
 
     ft2, lt2 = second.files_tab, second.live_tab
-    assert (ft2.choices.model, ft2.choices.language) == ("medium", "pl")
+    assert ft2.choices.language == "pl"
     assert ft2.workers_spin.value() == 3
     assert ft2.output_edit.text() == str(tmp_path / "custom")
     assert ft2.overwrite_check.isChecked()
-    assert (lt2.choices.model, lt2.choices.language) == (str(model_dir), "de")
+    assert lt2.choices.language == "de"
     assert lt2.output_edit.text() == str(tmp_path / "live.md")
     assert lt2.mic_combo.currentText() == "Mic B"
 
@@ -150,9 +146,8 @@ def test_fresh_profile_uses_defaults(harness):
     win = harness.window()
 
     current = win.files_tab.current_settings()
-    assert (current.model, current.language, current.workers) == (DEFAULT_MODEL, None, None)
+    assert (current.language, current.workers) == (None, None)
     assert current.output_dir == "notes" and not current.overwrite
-    assert win.live_tab.choices.model == DEFAULT_MODEL
     assert win.live_tab.current_settings().output == ""
 
 
@@ -190,9 +185,9 @@ def test_corrupt_stored_values_fall_back_to_defaults_without_exceptions(harness)
     win = harness.window(settings=harness.settings())
 
     files = win.files_tab.current_settings()
-    assert (files.model, files.language, files.overwrite) == (DEFAULT_MODEL, None, False)
+    assert (files.language, files.overwrite) == (None, False)
     live = win.live_tab.current_settings()
-    assert (live.model, live.language) == (DEFAULT_MODEL, None)
+    assert live.language is None
 
 
 def test_microphone_that_is_no_longer_present_keeps_the_default_entry(harness):
