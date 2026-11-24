@@ -1,0 +1,40 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "speech2note"
+version = "0.1.0"
+description = "Speech-to-text to Markdown notes (faster-whisper), batch and live mode."
+readme = "README.md"
+requires-python = ">=3.9"
+dependencies = [
+    "faster-whisper>=1.0.0",
+    "av>=11",
+    "numpy>=1.22",
+    "psutil>=5.9",
+]
+
+[project.optional-dependencies]
+live = ["sounddevice>=0.4.6"]
+gui = ["PySide6>=6.5"]
+speakers = ["sherpa-onnx>=1.10"]
+dev = ["pytest>=7.4", "pytest-timeout>=2.2", "pytest-qt>=4.2", "numpy>=1.22", "soundfile>=0.12"]
+
+[project.scripts]
+speech2note = "speech2note.cli:main"
+
+[project.gui-scripts]
+speech2note-gui = "speech2note.gui.app:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+"speech2note.gui" = ["assets/*.svg"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-m 'not slow'"
+timeout = 120
+markers = ["slow: tests that load a real Whisper model (deselected by default)"]
