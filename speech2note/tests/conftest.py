@@ -1,20 +1,17 @@
 """Shared fixtures: a fake transcriber (no model download) and audio file generators."""
 from __future__ import annotations
 
-import os
 import threading
 import time
 from pathlib import Path
 from typing import Callable, List, Optional, Sequence, Set, Union
 
-os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
-os.environ.setdefault("SPEECH2NOTE_NO_ANIMATIONS", "1")  # instant transitions keep GUI tests deterministic
-
 import av
 import numpy as np
 import pytest
 
-from speech2note.engine import Segment, TranscribeOptions, TranscriptionResult
+from speech2note.engine import TranscribeOptions
+from speech2note.transcript import Segment, TranscriptionResult
 
 SAMPLE_RATE = 16000
 _OPUS_RATE = 48000  # libopus only accepts 8/12/16/24/48 kHz; 48 kHz is the safe choice
@@ -34,7 +31,7 @@ def _no_bundled_models(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 class FakeTranscriber:
-    def __init__(self, segments: Optional[Sequence[Segment]] = None, language: str = "pl", duration: float = 1.0, 
+    def __init__(self, segments: Optional[Sequence[Segment]] = None, language: str = "pl", duration: float = 1.0,
                  delay: float = 0.0, fail_for: Optional[Set[str]] = None) -> None:
         self.segments = list(segments) if segments is not None else [Segment(3.0, 5.0, "Test.")]
         self.language = language

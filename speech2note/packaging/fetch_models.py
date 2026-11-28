@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""Prepare the models that the installers ship (run in CI before PyInstaller).
+"""Download the default models into one folder, for running Speech2Note fully offline.
+
+Point ``SPEECH2NOTE_MODELS_DIR`` at the output folder and the CLI uses these models instead of the
+Hugging Face cache or downloads (see ``bundled.py``).
 
 Output (``--output-dir``, default ``packaging/models``)::
 

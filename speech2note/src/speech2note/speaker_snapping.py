@@ -16,7 +16,7 @@ from __future__ import annotations
 import re
 from typing import List, Sequence
 
-from speech2note.engine import Word
+from speech2note.transcript import Word
 
 SENTENCE_END = re.compile(r"[.?!…][\"'”’»)\]]*$")
 ABBREVIATIONS = frozenset({
@@ -87,9 +87,11 @@ def _snap_to_sentences(words: Sequence[Word], speakers: List[int]) -> List[int]:
     for index in range(1, len(runs)):
         boundary = runs[index][1]
         low, high = runs[index - 1][1] + 1, runs[index][2] - 1
+        nearby = range(max(low, boundary - MAX_SNAP_WORDS), min(high, boundary + MAX_SNAP_WORDS) + 1)
         candidates = [
-            c for c in range(max(low, boundary - MAX_SNAP_WORDS), min(high, boundary + MAX_SNAP_WORDS) + 1)
-            if _ends_sentence(words[c - 1]) and _spoken_seconds(words[min(c, boundary):max(c, boundary)]) <= MAX_SNAP_SECONDS
+            c for c in nearby
+            if _ends_sentence(words[c - 1])
+            and _spoken_seconds(words[min(c, boundary):max(c, boundary)]) <= MAX_SNAP_SECONDS
         ]
         if not candidates:
             continue

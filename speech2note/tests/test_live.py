@@ -11,10 +11,12 @@ from typing import List, Optional
 import numpy as np
 import pytest
 
+from speech2note.chunking import ChunkSegmenter, EnergyVad
 from speech2note.config import LiveConfig
-from speech2note.engine import Segment
 from speech2note.exceptions import AudioDeviceError, DependencyMissingError, TranscriptionError
-from speech2note.live import ChunkSegmenter, EnergyVad, LiveSession, SoundDeviceSource
+from speech2note.live import LiveSession
+from speech2note.microphone import SoundDeviceSource
+from speech2note.transcript import Segment
 
 RATE = 1000  # 1 sample == 1 ms, so block/second arithmetic in the tests is exact
 BLOCK = 100  # 100 ms blocks, matching the real BLOCK_MS

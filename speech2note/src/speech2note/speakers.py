@@ -6,8 +6,8 @@ from dataclasses import dataclass, replace
 from typing import Dict, List, Optional, Sequence
 
 from speech2note.diarization import SpeakerTurn
-from speech2note.engine import Segment, Word
 from speech2note.speaker_snapping import refine_speakers
+from speech2note.transcript import Segment, Word
 
 
 def assign_speakers(segments: Sequence[Segment], turns: Sequence[SpeakerTurn]) -> List[Segment]:

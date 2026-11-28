@@ -31,7 +31,6 @@ from speech2note.cache import (
     user_cache_dir,
 )
 
-
 RELEASES = "https://github.com/k2-fsa/sherpa-onnx/releases/download"
 SEGMENTATION_ARCHIVE_URL = (
     f"{RELEASES}/speaker-segmentation-models/sherpa-onnx-pyannote-segmentation-3-0.tar.bz2"

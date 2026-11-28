@@ -1,12 +1,10 @@
 """Live transcription from the microphone.
 
-Pipeline: audio source -> ``ChunkSegmenter`` (VAD) -> bounded chunk queue ->
-transcription worker thread -> terminal + ``LiveMarkdownWriter``.
+Pipeline: ``AudioSource`` (microphone.py) -> ``ChunkSegmenter`` (chunking.py) -> bounded
+chunk queue -> transcription worker thread -> terminal + ``LiveMarkdownWriter``.
 
-Backpressure choice: when the chunk queue is full the producer (main thread)
-blocks and logs a warning instead of silently dropping speech. Meanwhile the
-audio callback keeps filling a large raw-block queue; only if that overflows are
-raw blocks dropped (and reported), since a real-time callback must never block.
+Backpressure choice: when the chunk queue is full the producer (main thread) blocks and
+logs a warning instead of silently dropping speech.
 """
 
 from __future__ import annotations
@@ -14,215 +12,28 @@ from __future__ import annotations
 import logging
 import queue
 import threading
-from collections import deque
-from dataclasses import dataclass
 from datetime import datetime
-from typing import Any, Callable, Deque, Iterator, List, Optional, Protocol, Union
+from typing import Callable, Optional
 
-import numpy as np
-
+from speech2note.chunking import Chunk, ChunkSegmenter, EnergyVad, VoiceActivityDetector, rms_level
 from speech2note.config import LiveConfig
-from speech2note.engine import Segment, TranscriberFactory, TranscriptionResult
-from speech2note.devices import import_sounddevice
-from speech2note.exceptions import AudioDeviceError, TranscriptionError
-from speech2note.markdown_writer import LiveMarkdownWriter, NoteMetadata, format_timestamp
+from speech2note.engine import TranscriberFactory
+from speech2note.exceptions import TranscriptionError
+from speech2note.microphone import QUEUE_POLL_SECONDS, AudioSource, SoundDeviceSource
+from speech2note.output import LiveMarkdownWriter
+from speech2note.rendering import TranscriptMetadata, format_timestamp
+from speech2note.transcript import Segment, TranscriptionResult
 
 logger = logging.getLogger(__name__)
 
-BLOCK_MS = 100
-RAW_QUEUE_BLOCKS = 600
-QUEUE_POLL_SECONDS = 0.2
 PUT_TIMEOUT_SECONDS = 1.0
-PREROLL_MS = 200
-ENERGY_THRESHOLD = 0.01
-
-
-class VoiceActivityDetector(Protocol):
-    """Decides whether a short block of audio contains speech."""
-
-    def is_speech(self, block: np.ndarray) -> bool: ...
-
-
-def rms_level(block: np.ndarray) -> float:
-    """Root-mean-square amplitude of an audio block."""
-    return float(np.sqrt(np.mean(np.square(block))))
-
-
-class EnergyVad:
-    """Simple RMS-energy voice activity detector."""
-
-    def __init__(self, threshold: float = ENERGY_THRESHOLD) -> None:
-        self._threshold = threshold
-
-    def is_speech(self, block: np.ndarray) -> bool:
-        return rms_level(block) >= self._threshold
-
-
-@dataclass(frozen=True)
-class Chunk:
-    """A piece of speech cut from the stream; ``start_seconds`` is session-relative."""
-
-    audio: np.ndarray
-    start_seconds: float
-
-
-class ChunkSegmenter:
-    """Cuts a stream of audio blocks into speech chunks.
-
-    A chunk ends after ``silence_ms`` of silence or when it reaches
-    ``max_chunk_seconds``. Pure silence is never buffered (only a short pre-roll),
-    and chunks with less than ``min_speech_ms`` of speech are discarded.
-    """
-
-    def __init__(
-        self,
-        vad: VoiceActivityDetector,
-        sample_rate: int,
-        max_chunk_seconds: float,
-        silence_ms: int,
-        min_speech_ms: int = 200,
-        preroll_ms: int = PREROLL_MS,
-    ) -> None:
-        self._vad = vad
-        self._rate = sample_rate
-        self._max_samples = int(max_chunk_seconds * sample_rate)
-        self._silence_samples = silence_ms * sample_rate // 1000
-        self._min_speech_samples = min_speech_ms * sample_rate // 1000
-        self._preroll_limit = preroll_ms * sample_rate // 1000
-        self._preroll: Deque[np.ndarray] = deque()
-        self._preroll_samples = 0
-        self._total = 0
-        self._reset()
-
-    def _reset(self) -> None:
-        self._active = False
-        self._blocks: List[np.ndarray] = []
-        self._buffered = 0
-        self._speech_samples = 0
-        self._trailing_silence = 0
-        self._start_sample = 0
-
-    def feed(self, block: np.ndarray) -> Optional[Chunk]:
-        """Consume one block; return a finished chunk if this block completed one."""
-        is_speech = self._vad.is_speech(block)
-        if self._active:
-            self._append(block, is_speech)
-        elif is_speech:
-            self._start(block)
-        else:
-            self._remember_preroll(block)
-        self._total += len(block)
-        if self._active and (
-            self._trailing_silence >= self._silence_samples or self._buffered >= self._max_samples
-        ):
-            return self._finish()
-        return None
-
-    def flush(self) -> Optional[Chunk]:
-        """Return the pending partial chunk, if any (call when the stream ends)."""
-        return self._finish() if self._active else None
-
-    def _start(self, block: np.ndarray) -> None:
-        self._blocks = list(self._preroll) + [block]
-        self._buffered = self._preroll_samples + len(block)
-        self._start_sample = self._total - self._preroll_samples
-        self._speech_samples = len(block)
-        self._trailing_silence = 0
-        self._preroll.clear()
-        self._preroll_samples = 0
-        self._active = True
-
-    def _append(self, block: np.ndarray, is_speech: bool) -> None:
-        self._blocks.append(block)
-        self._buffered += len(block)
-        if is_speech:
-            self._speech_samples += len(block)
-            self._trailing_silence = 0
-        else:
-            self._trailing_silence += len(block)
-
-    def _remember_preroll(self, block: np.ndarray) -> None:
-        self._preroll.append(block)
-        self._preroll_samples += len(block)
-        while self._preroll_samples > self._preroll_limit and len(self._preroll) > 1:
-            self._preroll_samples -= len(self._preroll.popleft())
-
-    def _finish(self) -> Optional[Chunk]:
-        chunk = None
-        if self._speech_samples >= self._min_speech_samples:
-            chunk = Chunk(np.concatenate(self._blocks), self._start_sample / self._rate)
-        self._reset()
-        return chunk
-
-
-class AudioSource(Protocol):
-    """Source of mono float32 audio blocks."""
-
-    def start(self) -> None: ...
-
-    def stop(self) -> None: ...
-
-    def blocks(self) -> Iterator[np.ndarray]:
-        """Yield blocks until ``stop`` is called and the queue is drained."""
-        ...
-
-
-class SoundDeviceSource:
-    """Microphone input via ``sounddevice`` (imported lazily; optional dependency)."""
-
-    def __init__(self, sample_rate: int, device: Optional[Union[int, str]] = None) -> None:
-        self._rate = sample_rate
-        self._device = device
-        self._queue: "queue.Queue[np.ndarray]" = queue.Queue(maxsize=RAW_QUEUE_BLOCKS)
-        self._stopped = threading.Event()
-        self._stream: Any = None
-
-    def start(self) -> None:
-        sd = import_sounddevice()
-        try:
-            self._stream = sd.InputStream(
-                device=self._device,
-                samplerate=self._rate,
-                channels=1,
-                dtype="float32",
-                blocksize=self._rate * BLOCK_MS // 1000,
-                callback=self._on_audio,
-            )
-            self._stream.start()
-        except (sd.PortAudioError, ValueError) as exc:
-            raise AudioDeviceError(
-                f"Cannot open the microphone. Check that it is connected and available ({exc})."
-            ) from exc
-
-    def stop(self) -> None:
-        if self._stream is not None:
-            self._stream.stop()
-            self._stream.close()
-            self._stream = None
-        self._stopped.set()
-
-    def blocks(self) -> Iterator[np.ndarray]:
-        while True:
-            try:
-                yield self._queue.get(timeout=QUEUE_POLL_SECONDS)
-            except queue.Empty:
-                if self._stopped.is_set():
-                    return
-
-    def _on_audio(self, indata: np.ndarray, frames: int, time_info: Any, status: Any) -> None:
-        if status:
-            logger.warning("Audio device warning: %s", status)
-        try:
-            self._queue.put_nowait(indata[:, 0].copy())
-        except queue.Full:
-            logger.warning("Audio buffer overflow - a piece of the recording was dropped.")
 
 
 class LiveListener:
     """Receives structured events of a live session; the defaults ignore everything.
 
     Methods are called from the session's threads (``run`` caller and the worker
-    thread), never from a GUI thread: implementations must be thread-safe.
+    thread): implementations must be thread-safe.
     """
 
     def model_loading(self) -> None:
@@ -285,7 +96,7 @@ class _TranscriptionWorker:
 
 
 class LiveSession:
-    """Records from an audio source and writes a growing Markdown note."""
+    """Records from an audio source and writes a growing Markdown transcript."""
 
     def __init__(
         self,
@@ -319,7 +130,7 @@ class LiveSession:
 
         After ``stop()`` this returns normally; on Ctrl+C it re-raises ``KeyboardInterrupt``.
         """
-        meta = NoteMetadata("", datetime.now(), self._model_name, self._language)
+        meta = TranscriptMetadata("", datetime.now(), self._model_name, self._language)
         with LiveMarkdownWriter(self._config.output, meta) as writer:
             self._worker = worker = _TranscriptionWorker(
                 self._factory, self._chunks, lambda c, r: self._handle_result(writer, c, r)
@@ -329,14 +140,7 @@ class LiveSession:
             segmenter = self._build_segmenter()
             interrupted = False
             try:
-                self._source.start()
-                self._emit("Recording... (press Ctrl+C to stop)")
-                self._listener.recording_started()
-                for block in self._source.blocks():
-                    self._listener.level(rms_level(block))
-                    self._submit(segmenter.feed(block))
-                    if self._stop_requested.is_set():
-                        break
+                self._record(segmenter)
             except KeyboardInterrupt:
                 interrupted = True
             finally:
@@ -346,6 +150,17 @@ class LiveSession:
                 worker.join()
         if interrupted:
             raise KeyboardInterrupt
+
+    def _record(self, segmenter: ChunkSegmenter) -> None:
+        """Feed microphone blocks to the segmenter until the source ends or ``stop()`` is called."""
+        self._source.start()
+        self._emit("Recording... (press Ctrl+C to stop)")
+        self._listener.recording_started()
+        for block in self._source.blocks():
+            self._listener.level(rms_level(block))
+            self._submit(segmenter.feed(block))
+            if self._stop_requested.is_set():
+                break
 
     def _build_segmenter(self) -> ChunkSegmenter:
         cfg = self._config
@@ -364,7 +179,7 @@ class LiveSession:
                 return
             except queue.Full:
                 if self._worker is None or not self._worker.is_alive():
-                    raise TranscriptionError("The transcription worker stopped unexpectedly.")
+                    raise TranscriptionError("The transcription worker stopped unexpectedly.") from None
                 logger.warning("Transcription is falling behind the recording - pausing audio intake.")
 
     def _handle_result(

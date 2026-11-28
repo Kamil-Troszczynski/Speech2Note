@@ -19,15 +19,14 @@ A language switch inside one sentence without a pause is not split.
 
 from __future__ import annotations
 
-from collections import Counter
+from collections import defaultdict
 from dataclasses import dataclass, replace
 from functools import lru_cache
-from typing import TYPE_CHECKING, Callable, List, Optional, Sequence, Tuple
+from typing import Callable, Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
 
-if TYPE_CHECKING:  # engine imports this module, so avoid a runtime cycle
-    from speech2note.engine import Segment
+from speech2note.transcript import Segment
 
 SAMPLE_RATE = 16000
 MAX_UTTERANCE_SECONDS = 30.0
@@ -40,7 +39,7 @@ VAD_SPEECH_PAD_MS = 200
 
 SpeechDetector = Callable[[np.ndarray], List[Tuple[int, int]]]
 LanguageDetector = Callable[[np.ndarray], Optional["Detection"]]
-UtteranceTranscriber = Callable[[np.ndarray, str], List["Segment"]]
+UtteranceTranscriber = Callable[[np.ndarray, str], List[Segment]]
 
 
 @dataclass(frozen=True)
@@ -195,7 +194,7 @@ def _shift(segment: Segment, offset: float, language: str) -> Segment:
 def _dominant(
     utterances: Sequence[Utterance], languages: Sequence[str], fallback: Callable[[], str]
 ) -> str:
-    seconds: Counter = Counter()
+    seconds: Dict[str, float] = defaultdict(float)
     for utterance, language in zip(utterances, languages):
         seconds[language] += utterance.seconds
-    return seconds.most_common(1)[0][0] if seconds else fallback()
+    return max(seconds, key=lambda language: seconds[language]) if seconds else fallback()

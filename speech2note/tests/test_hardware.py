@@ -8,7 +8,6 @@ import sys
 import pytest
 
 from speech2note.exceptions import ConfigError
-
 from speech2note.hardware import (
     GPU_MAX_AUTO_WORKERS,
     HardwareInfo,

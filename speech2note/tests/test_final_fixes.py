@@ -3,18 +3,19 @@
 from __future__ import annotations
 
 import io
-from types import SimpleNamespace
 
 import numpy as np
 import pytest
 
-from speech2note import diarization_models, engine as engine_module
+from speech2note import diarization_models
+from speech2note import engine as engine_module
 from speech2note.cache import download_atomic
 from speech2note.config import EngineConfig
 from speech2note.diarization import SpeakerTurn
-from speech2note.engine import Segment, TranscribeOptions, WhisperTranscriber, Word
+from speech2note.engine import TranscribeOptions, WhisperTranscriber
 from speech2note.exceptions import ModelDownloadError
 from speech2note.speakers import assign_speakers
+from speech2note.transcript import Segment, Word
 
 
 class Response(io.BytesIO):

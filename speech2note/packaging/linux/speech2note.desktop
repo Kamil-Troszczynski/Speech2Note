@@ -1,7 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=Speech2Note
-Comment=Speech-to-text to Markdown notes
-Exec=@EXEC@
-Terminal=false
-Categories=AudioVideo;Audio;Utility;

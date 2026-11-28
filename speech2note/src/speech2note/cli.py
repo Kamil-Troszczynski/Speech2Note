@@ -5,24 +5,19 @@ from __future__ import annotations
 import argparse
 import logging
 from pathlib import Path
-from typing import Callable, Optional, Sequence
+from typing import Callable, Mapping, Optional, Sequence
 
 from speech2note import __version__
-from speech2note.audio import discover_files, parse_input_spec
 from speech2note.batch import BatchReport, BatchTranscriber
-from speech2note.config import DEVICES, BatchConfig, EngineConfig, LiveConfig, parse_language_list
+from speech2note.config import DEFAULT_OUTPUT_DIR, DEVICES, BatchConfig, EngineConfig, LiveConfig
 from speech2note.diarization import DiarizerFactory, SherpaDiarizer, require_speaker_support
 from speech2note.engine import TranscriberFactory, WhisperTranscriber
 from speech2note.exceptions import ConfigError, InputError, Speech2NoteError
 from speech2note.hardware import detect_hardware
-from speech2note.planning import (
-    DEFAULT_OUTPUT_DIR,
-    plan_batch,
-    plan_live,
-    resolve_live_output,
-    summarize_system,
-)
+from speech2note.inputs import discover_files, parse_input_spec
+from speech2note.languages import parse_language_list
 from speech2note.live import LiveSession
+from speech2note.planning import plan_batch, plan_live, resolve_live_output, summarize_system
 
 EXIT_OK = 0
 EXIT_FAILED_FILES = 1
@@ -33,49 +28,68 @@ EXIT_INTERRUPTED = 130
 def build_parser() -> argparse.ArgumentParser:
     """Create the argument parser with all subcommands."""
     parser = argparse.ArgumentParser(
-        prog="speech2note", description="Turn speech into Markdown notes (faster-whisper)."
+        prog="speech2note", description="Turn speech into Markdown transcripts (faster-whisper)."
     )
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     commands = parser.add_subparsers(dest="command", required=True)
-
-    transcribe = commands.add_parser("transcribe", help="transcribe audio/video files")
-    transcribe.add_argument(
-        "paths", nargs="+",
-        help="audio/video files or directories (scanned with subfolders); append :<lang> for a per-file language, e.g. talk.mp3:pl",
-    )
-    transcribe.add_argument("-o", "--output-dir", type=Path, default=Path(DEFAULT_OUTPUT_DIR),
-                            help="output directory (default: notes)")
-    transcribe.add_argument("--workers", type=int, help="number of parallel workers (default: auto)")
-    transcribe.add_argument("--overwrite", action="store_true", help="overwrite existing .md files")
-    transcribe.add_argument("--multilingual", action="store_true",
-                            help="detect the language of every segment (recordings mixing languages)")
-    transcribe.add_argument("--languages", default="",
-                            help="comma-separated languages that occur in the recording, e.g. en,pl "
-                                 "(restricts detection; implies --multilingual)")
-    transcribe.add_argument("--speakers", action="store_true",
-                            help="identify speakers and write the transcript as a dialogue")
-    _add_engine_options(transcribe)
-
-    live = commands.add_parser("live", help="transcribe live from the microphone")
-    live.add_argument("-o", "--output", type=Path, help="output .md file")
-    live.add_argument("--max-chunk-seconds", type=float, default=LiveConfig.max_chunk_seconds,
-                      help="force a cut after this many seconds of continuous speech")
-    live.add_argument("--overwrite", action="store_true", help="overwrite an existing .md file")
-    live.add_argument("--speakers", action="store_true", help="not supported in live mode")
-    _add_engine_options(live)
-
-    info = commands.add_parser("info", help="show detected hardware and the settings that would be used")
-    info.add_argument("--model", default=EngineConfig.model_size)
-    info.add_argument("--device", choices=DEVICES, default="auto")
-    info.add_argument("-v", "--verbose", action="store_true")
+    _add_transcribe_command(commands)
+    _add_live_command(commands)
+    _add_info_command(commands)
     return parser
 
 
+def _add_transcribe_command(commands: "argparse._SubParsersAction[argparse.ArgumentParser]") -> None:
+    parser = commands.add_parser("transcribe", help="transcribe audio/video files")
+    parser.add_argument(
+        "paths", nargs="+",
+        help="audio/video files or directories (scanned with subfolders); "
+             "append :<lang> for a per-file language, e.g. talk.mp3:pl",
+    )
+    parser.add_argument("-o", "--output-dir", type=Path, default=DEFAULT_OUTPUT_DIR,
+                        help=f"output directory (default: {DEFAULT_OUTPUT_DIR})")
+    parser.add_argument("--workers", type=int, help="number of parallel workers (default: auto)")
+    parser.add_argument("--overwrite", action="store_true", help="overwrite existing .md files")
+    parser.add_argument("--multilingual", action="store_true",
+                        help="detect the language of every segment (recordings mixing languages)")
+    parser.add_argument("--languages", default="",
+                        help="comma-separated languages that occur in the recording, e.g. en,pl "
+                             "(restricts detection; implies --multilingual)")
+    parser.add_argument("--speakers", action="store_true",
+                        help="identify speakers and write the transcript as a dialogue")
+    _add_engine_options(parser)
+
+
+def _add_live_command(commands: "argparse._SubParsersAction[argparse.ArgumentParser]") -> None:
+    parser = commands.add_parser("live", help="transcribe live from the microphone")
+    parser.add_argument("-o", "--output", type=Path, help="output .md file")
+    parser.add_argument("--max-chunk-seconds", type=float, default=LiveConfig.max_chunk_seconds,
+                        help="force a cut after this many seconds of continuous speech")
+    parser.add_argument("--overwrite", action="store_true", help="overwrite an existing .md file")
+    parser.add_argument("--speakers", action="store_true", help="not supported in live mode")
+    _add_engine_options(parser)
+
+
+def _add_info_command(commands: "argparse._SubParsersAction[argparse.ArgumentParser]") -> None:
+    parser = commands.add_parser("info", help="show detected hardware and the settings that would be used")
+    _add_model_and_device_options(parser)
+    _add_verbose_option(parser)
+
+
 def _add_engine_options(parser: argparse.ArgumentParser) -> None:
-    parser.add_argument("--model", default=EngineConfig.model_size, help="model size or local model directory (default: small; other sizes download on first use)")
+    _add_model_and_device_options(parser)
     parser.add_argument("--language", help="language code, e.g. en (default: auto-detect)")
-    parser.add_argument("--device", choices=DEVICES, default="auto", help="compute device (default: auto)")
     parser.add_argument("--compute-type", default="auto", help="e.g. int8, float16 (default: auto)")
+    _add_verbose_option(parser)
+
+
+def _add_model_and_device_options(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument("--model", default=EngineConfig.model_size,
+                        help="model size or local model directory "
+                             f"(default: {EngineConfig.model_size}; other sizes download on first use)")
+    parser.add_argument("--device", choices=DEVICES, default="auto", help="compute device (default: auto)")
+
+
+def _add_verbose_option(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("-v", "--verbose", action="store_true", help="verbose logs and tracebacks")
 
 
@@ -111,16 +125,9 @@ def _diarizer_factory() -> DiarizerFactory:
 def run_transcribe(args: argparse.Namespace) -> int:
     """Handle ``speech2note transcribe``."""
     engine = _engine_config(args)
-    specs = [parse_input_spec(text) for text in args.paths]
-    files = discover_files(specs)
-    batch = BatchConfig(
-        inputs=list(files), output_dir=args.output_dir, workers=args.workers,
-        overwrite=args.overwrite,
-        file_languages={path: lang for path, lang in files.items() if lang},
-        multilingual=args.multilingual, languages=parse_language_list(args.languages),
-        speakers=args.speakers,
-    )
-    diarizer_factory = _diarizer_factory() if batch.identify_speakers else None
+    files = discover_files([parse_input_spec(text) for text in args.paths])
+    batch = _batch_config(args, files)
+    diarizer_factory = _diarizer_factory() if batch.speakers else None
     plan = plan_batch(engine, batch.workers, len(files), detect_hardware())
     resolved = plan.engine
     print(f"Files: {len(files)}, workers: {plan.workers}, device: {resolved.device} "
@@ -130,6 +137,18 @@ def run_transcribe(args: argparse.Namespace) -> int:
     report = runner.run(list(files))
     _print_summary(report)
     return EXIT_FAILED_FILES if report.failures else EXIT_OK
+
+
+def _batch_config(args: argparse.Namespace, files: Mapping[Path, Optional[str]]) -> BatchConfig:
+    return BatchConfig(
+        output_dir=args.output_dir,
+        workers=args.workers,
+        overwrite=args.overwrite,
+        file_languages={path: language for path, language in files.items() if language},
+        multilingual=args.multilingual,
+        languages=parse_language_list(args.languages),
+        speakers=args.speakers,
+    )
 
 
 def _print_summary(report: BatchReport) -> None:
@@ -155,7 +174,7 @@ def run_live(args: argparse.Namespace) -> int:
     try:
         session.run()
     except KeyboardInterrupt:
-        print(f"\nStopped. Note saved to: {output}")
+        print(f"\nStopped. Transcript saved to: {output}")
         return EXIT_INTERRUPTED
     return EXIT_OK
 

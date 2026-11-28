@@ -11,7 +11,7 @@ import tarfile
 import urllib.request
 import uuid
 from pathlib import Path
-from typing import IO, Callable, Optional
+from typing import IO, Any, Callable, Optional
 
 from speech2note.exceptions import ModelDownloadError
 
@@ -20,7 +20,7 @@ CACHE_ENV_VAR = "SPEECH2NOTE_CACHE_DIR"
 DOWNLOAD_TIMEOUT_SECONDS = 60
 CHUNK_BYTES = 1024 * 256
 
-Opener = Callable[..., object]
+Opener = Callable[..., Any]  # urlopen-compatible: returns a context-managed response
 
 
 def user_cache_dir() -> Path:
@@ -56,7 +56,9 @@ def verify_file(path: Path, expected_sha256: Optional[str]) -> None:
         raise ModelDownloadError(f"Checksum mismatch for {path.name}; the file was not saved.")
 
 
-def download_atomic(url: str, destination: Path, opener: Opener = urllib.request.urlopen, sha256: Optional[str] = None) -> Path:
+def download_atomic(
+    url: str, destination: Path, opener: Opener = urllib.request.urlopen, sha256: Optional[str] = None
+) -> Path:
     """Download ``url`` to ``destination`` via a temp file and ``os.replace``.
 
     The size is checked against ``Content-Length`` when the server sends it, and the
@@ -65,7 +67,7 @@ def download_atomic(url: str, destination: Path, opener: Opener = urllib.request
     try:
         destination.parent.mkdir(parents=True, exist_ok=True)
         temp = destination.with_name(f".{destination.name}.{uuid.uuid4().hex}.part")
-        out = open(temp, "wb")
+        out = open(temp, "wb")  # noqa: SIM115 (opened here so that an open failure is a cache error)
     except OSError as exc:
         raise cache_error(destination.parent, exc) from exc
     try:

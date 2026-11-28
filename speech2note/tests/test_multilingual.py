@@ -9,11 +9,11 @@ import numpy as np
 import pytest
 
 from speech2note import engine as engine_module
-from speech2note.config import EngineConfig
+from speech2note.config import BatchConfig, EngineConfig
 from speech2note.diarization import SpeakerTurn
-from speech2note.engine import Segment, TranscribeOptions, WhisperTranscriber, Word
-from speech2note.config import BatchConfig, parse_language_list
+from speech2note.engine import TranscribeOptions, WhisperTranscriber
 from speech2note.exceptions import ConfigError
+from speech2note.languages import parse_language_list
 from speech2note.multilingual import (
     SAMPLE_RATE,
     SWITCH_CONFIDENCE,
@@ -25,6 +25,7 @@ from speech2note.multilingual import (
     transcribe_mixed,
 )
 from speech2note.speakers import assign_speakers
+from speech2note.transcript import Segment, Word
 
 S = SAMPLE_RATE
 

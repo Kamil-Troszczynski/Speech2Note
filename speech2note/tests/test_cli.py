@@ -7,9 +7,9 @@ from typing import Any, List
 import pytest
 
 from speech2note import cli
-from speech2note.engine import Segment, TranscriptionResult
 from speech2note.exceptions import Speech2NoteError
 from speech2note.hardware import HardwareInfo
+from speech2note.transcript import Segment, TranscriptionResult
 
 EXIT_OK, EXIT_FAILED, EXIT_USAGE, EXIT_INTERRUPTED = 0, 1, 2, 130
 
@@ -205,7 +205,7 @@ def test_live_keyboard_interrupt_from_session_exits_130(tmp_path, fake_session, 
     fake_session.behaviour = ctrl_c
 
     assert cli.main(["live", "-o", str(tmp_path / "live.md")]) == EXIT_INTERRUPTED
-    assert "Note saved" in capsys.readouterr().out
+    assert "Transcript saved" in capsys.readouterr().out
 
 
 def test_live_device_cuda_without_gpu_runs_on_cpu(tmp_path, fake_session, cpu_machine, monkeypatch):

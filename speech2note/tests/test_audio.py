@@ -6,8 +6,9 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from speech2note.audio import WHISPER_SAMPLE_RATE, discover_inputs, load_audio, probe
+from speech2note.audio import WHISPER_SAMPLE_RATE, load_audio, probe
 from speech2note.exceptions import InputError, InvalidAudioError, NoAudioStreamError
+from speech2note.inputs import discover_inputs
 
 FORMATS = ["wav", "flac", "ogg", "mp3", "mp4"]
 ONE_SECOND = WHISPER_SAMPLE_RATE
