@@ -16,13 +16,13 @@ import pytest
 
 from speech2note import cli
 from speech2note import engine as engine_module
-from speech2note.audio import InputSpec, discover_files, parse_input_spec
 from speech2note.batch import BatchTranscriber
-from speech2note.config import BatchConfig, EngineConfig, parse_language_list
-from speech2note.engine import Segment, TranscribeOptions, TranscriptionResult, WhisperTranscriber, Word
+from speech2note.config import BatchConfig, EngineConfig
+from speech2note.engine import TranscribeOptions, WhisperTranscriber
 from speech2note.exceptions import ConfigError, InputError
 from speech2note.hardware import HardwareInfo
-from speech2note.markdown_writer import NO_SPEECH_TEXT, NoteMetadata, format_segments, render_markdown
+from speech2note.inputs import InputSpec, discover_files, parse_input_spec
+from speech2note.languages import parse_language_list
 from speech2note.multilingual import (
     MIN_CONFIDENCE,
     MIN_DETECTION_SECONDS,
@@ -36,6 +36,8 @@ from speech2note.multilingual import (
     restrict_to_candidates,
     transcribe_mixed,
 )
+from speech2note.rendering import NO_SPEECH_TEXT, TranscriptMetadata, format_segments, render_markdown
+from speech2note.transcript import Segment, TranscriptionResult, Word
 
 S = SAMPLE_RATE
 MAX_SAMPLES = 30 * S
@@ -215,7 +217,7 @@ def test_explicit_language_wins_over_mixed_mode_only_for_its_own_file(tmp_path, 
     a = audio_factory.audio("a.wav")
     b = audio_factory.audio("b.wav")
     factory = fake_factory()
-    config = BatchConfig([a, b], tmp_path / "out", file_languages={a: "pl"}, multilingual=True)
+    config = BatchConfig(tmp_path / "out", file_languages={a: "pl"}, multilingual=True)
 
     report = BatchTranscriber(factory, config, 1, "fake", probe_file=lambda p: None).run([a, b])
 
@@ -370,7 +372,7 @@ def test_no_speech_spans_give_no_utterances_and_no_segments():
 def test_silent_recording_renders_the_no_speech_note():
     result = TranscriptionResult([], "pl", 5.0, "cpu", "int8")
 
-    note = render_markdown(result, NoteMetadata.from_result("silence.wav", result, "tiny",
+    note = render_markdown(result, TranscriptMetadata.from_result("silence.wav", result, "tiny",
                                                              datetime(2026, 1, 1)))
 
     assert NO_SPEECH_TEXT in note
@@ -647,7 +649,7 @@ def test_single_language_in_mixed_mode_has_a_plain_header_and_one_tag():
     segments = [Segment(0, 1, "a", language="pl"), Segment(1, 2, "b", language="pl")]
     result = TranscriptionResult(segments, "pl", 2.0, "cpu", "int8")
 
-    note = render_markdown(result, NoteMetadata.from_result("a.wav", result, "small",
+    note = render_markdown(result, TranscriptMetadata.from_result("a.wav", result, "small",
                                                              datetime(2026, 1, 1)))
 
     assert "- **Language:** pl" in note and "mixed" not in note
@@ -660,7 +662,7 @@ def test_header_lists_languages_in_order_of_first_appearance_and_ignores_untagge
                 Segment(4, 5, "e", language="de")]
     result = TranscriptionResult(segments, "pl", 5.0, "cpu", "int8")
 
-    note = render_markdown(result, NoteMetadata.from_result("a.wav", result, "small",
+    note = render_markdown(result, TranscriptMetadata.from_result("a.wav", result, "small",
                                                              datetime(2026, 1, 1)))
 
     assert "- **Language:** mixed (pl, en, de)" in note
@@ -669,7 +671,7 @@ def test_header_lists_languages_in_order_of_first_appearance_and_ignores_untagge
 def test_header_of_untagged_result_is_the_plain_language():
     result = TranscriptionResult([Segment(0, 1, "a")], "en", 1.0, "cpu", "int8")
 
-    note = render_markdown(result, NoteMetadata.from_result("a.wav", result, "small",
+    note = render_markdown(result, TranscriptMetadata.from_result("a.wav", result, "small",
                                                              datetime(2026, 1, 1)))
 
     assert "- **Language:** en" in note and "*(" not in note
@@ -680,7 +682,7 @@ def test_header_of_untagged_result_is_the_plain_language():
 def test_candidate_languages_alone_imply_mixed_mode_for_every_file(tmp_path, audio_factory, fake_factory):
     a = audio_factory.audio("a.wav")
     factory = fake_factory()
-    config = BatchConfig([a], tmp_path / "out", languages=("en", "pl"))
+    config = BatchConfig(tmp_path / "out", languages=("en", "pl"))
 
     BatchTranscriber(factory, config, 1, "fake", probe_file=lambda p: None).run([a])
 

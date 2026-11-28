@@ -6,7 +6,8 @@ import pytest
 
 from speech2note import cli
 from speech2note.config import EngineConfig
-from speech2note.engine import TranscriptionResult, WhisperTranscriber
+from speech2note.engine import WhisperTranscriber
+from speech2note.transcript import TranscriptionResult
 
 pytestmark = [pytest.mark.slow, pytest.mark.timeout(600)]
 

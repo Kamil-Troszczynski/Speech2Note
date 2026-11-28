@@ -3,14 +3,15 @@
 from __future__ import annotations
 
 import logging
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Callable, List, Optional, Protocol, Sequence, Tuple, Union
 
 from speech2note.audio import WHISPER_SAMPLE_RATE, load_audio
-from speech2note.bundled import bundled_whisper_dir
 from speech2note.config import EngineConfig
 from speech2note.multilingual import Detection, restrict_to_candidates, silero_speech_spans, transcribe_mixed
+from speech2note.transcript import Segment, TranscriptionResult, Word
+from speech2note.whisper_models import resolve_model_path
 
 if TYPE_CHECKING:
     import numpy as np
@@ -19,31 +20,6 @@ logger = logging.getLogger(__name__)
 
 FALLBACK_DEVICE = "cpu"
 FALLBACK_COMPUTE_TYPE = "int8"
-
-
-@dataclass(frozen=True)
-class Word:
-    """A word with optional timing (seconds); ``text`` keeps its leading space."""
-
-    text: str
-    start: Optional[float] = None
-    end: Optional[float] = None
-
-
-@dataclass(frozen=True)
-class Segment:
-    """A recognised piece of speech; times are in seconds.
-
-    ``language`` is set in multilingual mode, ``speaker`` (1-based) after speaker
-    identification, and ``words`` when word timestamps were requested.
-    """
-
-    start: float
-    end: float
-    text: str
-    language: Optional[str] = None
-    speaker: Optional[int] = None
-    words: Tuple[Word, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -59,59 +35,15 @@ class TranscribeOptions:
     languages: Tuple[str, ...] = ()
 
 
-@dataclass(frozen=True)
-class TranscriptionResult:
-    """Outcome of transcribing one recording or chunk."""
-
-    segments: List[Segment] = field(default_factory=list)
-    language: str = ""
-    duration: float = 0.0
-    device: str = ""
-    compute_type: str = ""
-
-
 class Transcriber(Protocol):
     """Anything that turns audio (a file or a 16 kHz mono float32 array) into text."""
 
-    def transcribe(self, audio: Union[Path, "np.ndarray"], options: Optional[TranscribeOptions] = None) -> TranscriptionResult: ...
+    def transcribe(
+        self, audio: Union[Path, "np.ndarray"], options: Optional[TranscribeOptions] = None
+    ) -> TranscriptionResult: ...
 
 
 TranscriberFactory = Callable[[], Transcriber]
-
-
-def resolve_model_path(model: str) -> str:
-    """Return a local path for ``model``: a directory, the bundled copy, the cache, or a download.
-
-    Checking the local cache first avoids a Hugging Face Hub request on every start,
-    so a downloaded model works offline and no rate-limit warnings are printed.
-    """
-    if Path(model).is_dir():
-        return model
-    bundled = bundled_whisper_dir(model)
-    if bundled is not None:
-        return str(bundled)
-    from faster_whisper.utils import download_model
-
-    try:
-        return download_model(model, local_files_only=True)
-    except Exception:
-        logger.info("Model %s not found locally, downloading it (first run only)...", model)
-        return download_model(model)
-
-
-def model_source(model: str) -> str:
-    """Where ``model`` would come from: a local directory, bundled, cached, or downloaded on first use."""
-    if Path(model).is_dir():
-        return "local directory"
-    if bundled_whisper_dir(model) is not None:
-        return "bundled"
-    try:
-        from faster_whisper.utils import download_model
-
-        download_model(model, local_files_only=True)
-        return "cached"
-    except Exception:  # not cached, or faster-whisper missing
-        return "downloaded on first use"
 
 
 def _to_segment(raw: Any) -> Segment:
@@ -149,7 +81,9 @@ class WhisperTranscriber:
             self.device, self.compute_type = FALLBACK_DEVICE, FALLBACK_COMPUTE_TYPE
             return build(self.device, self.compute_type)
 
-    def transcribe(self, audio: Union[Path, "np.ndarray"], options: Optional[TranscribeOptions] = None) -> TranscriptionResult:
+    def transcribe(
+        self, audio: Union[Path, "np.ndarray"], options: Optional[TranscribeOptions] = None
+    ) -> TranscriptionResult:
         """Transcribe a file path or a 16 kHz mono float32 array.
 
         With ``options.multilingual`` the language of every utterance is detected

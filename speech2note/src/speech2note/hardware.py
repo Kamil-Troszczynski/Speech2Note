@@ -121,7 +121,9 @@ def resolve_device(requested: str, hw: HardwareInfo, compute_type: str = "auto")
     return device, "float16" if use_cuda else "int8"
 
 
-def plan_workers(requested: Optional[int], n_files: int, hw: HardwareInfo, model_size: str, device: str = "cpu") -> WorkerPlan:
+def plan_workers(
+    requested: Optional[int], n_files: int, hw: HardwareInfo, model_size: str, device: str = "cpu"
+) -> WorkerPlan:
     """Decide how many workers to run and how many CPU threads each one gets."""
     if requested is not None and requested < 1:
         raise ConfigError("The number of workers must be >= 1.")

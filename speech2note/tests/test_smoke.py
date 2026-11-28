@@ -4,10 +4,10 @@ from __future__ import annotations
 
 import pytest
 
-from speech2note.audio import discover_inputs
 from speech2note.batch import BatchTranscriber
 from speech2note.cli import main
 from speech2note.config import BatchConfig
+from speech2note.inputs import discover_inputs
 
 
 def test_package_imports() -> None:
@@ -32,7 +32,7 @@ def test_invalid_language_is_usage_error() -> None:
 
 def test_batch_with_fake_transcriber(audio_factory, fake_factory, tmp_path) -> None:
     files = [audio_factory.audio("a.wav"), audio_factory.audio("b.flac")]
-    config = BatchConfig(files, tmp_path / "out")
+    config = BatchConfig(tmp_path / "out")
     factory = fake_factory()
     report = BatchTranscriber(factory, config, workers=2, model_name="fake").run(
         discover_inputs(files)

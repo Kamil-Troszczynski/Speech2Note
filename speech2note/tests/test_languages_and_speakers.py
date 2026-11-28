@@ -11,17 +11,16 @@ from typing import List
 import numpy as np
 import pytest
 
-from speech2note.audio import InputSpec, discover_files, parse_input_spec
 from speech2note.batch import BatchTranscriber
 from speech2note.cache import download_atomic, extract_member_atomic
 from speech2note.cli import main
 from speech2note.config import BatchConfig
 from speech2note.diarization import SpeakerTurn
-from speech2note.engine import Segment, TranscriptionResult, Word
 from speech2note.exceptions import ConfigError, ModelDownloadError
-from speech2note.markdown_writer import NoteMetadata, render_markdown
+from speech2note.inputs import InputSpec, discover_files, parse_input_spec
+from speech2note.rendering import TranscriptMetadata, render_markdown
 from speech2note.speakers import assign_speakers
-
+from speech2note.transcript import Segment, TranscriptionResult, Word
 
 
 def test_language_suffix_is_parsed_when_the_path_exists(tmp_path):
@@ -71,7 +70,7 @@ def _files(tmp_path: Path, names: List[str]) -> List[Path]:
 
 def test_each_file_reaches_the_transcriber_with_its_own_language(tmp_path, fake_factory):
     files = _files(tmp_path, ["a.wav", "b.wav"])
-    config = BatchConfig(files, tmp_path / "out", file_languages={files[0]: "pl"}, multilingual=True)
+    config = BatchConfig(tmp_path / "out", file_languages={files[0]: "pl"}, multilingual=True)
     factory = fake_factory()
 
     BatchTranscriber(factory, config, 1, "fake", probe_file=lambda p: None).run(files)
@@ -97,7 +96,7 @@ def test_speakers_run_on_shared_audio_with_word_timestamps(tmp_path, fake_factor
     segments = [Segment(0.0, 2.0, "Hi there", words=(Word(" Hi", 0.0, 1.0), Word(" there", 1.0, 2.0)))]
     factory = fake_factory(segments=segments)
     diarizer = FakeDiarizer([SpeakerTurn(0.0, 1.0, 7), SpeakerTurn(1.0, 2.0, 3)])
-    config = BatchConfig([audio], tmp_path / "out", speakers=True)
+    config = BatchConfig(tmp_path / "out", speakers=True)
 
     report = BatchTranscriber(factory, config, 1, "fake", diarizer_factory=lambda: diarizer).run([audio])
 
@@ -111,12 +110,7 @@ def test_speakers_run_on_shared_audio_with_word_timestamps(tmp_path, fake_factor
 
 def test_speakers_without_a_diarizer_factory_is_a_config_error(tmp_path, fake_factory):
     with pytest.raises(ConfigError):
-        BatchTranscriber(fake_factory(), BatchConfig([], tmp_path, speakers=True), 1, "fake")
-
-
-def test_identify_speakers_reflects_the_speakers_flag():
-    assert BatchConfig(speakers=True).identify_speakers
-    assert not BatchConfig().identify_speakers
+        BatchTranscriber(fake_factory(), BatchConfig(tmp_path, speakers=True), 1, "fake")
 
 
 
@@ -169,7 +163,7 @@ def test_different_languages_are_not_merged_across_the_same_speaker():
 
 def _render(segments, language="pl"):
     result = TranscriptionResult(segments, language, 5.0, "cpu", "int8")
-    return render_markdown(result, NoteMetadata.from_result("a.wav", result, "tiny", datetime(2026, 1, 1)))
+    return render_markdown(result, TranscriptMetadata.from_result("a.wav", result, "tiny", datetime(2026, 1, 1)))
 
 
 def test_dialogue_format_with_speaker_labels():

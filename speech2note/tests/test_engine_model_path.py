@@ -5,7 +5,7 @@ from typing import List, Tuple
 
 import pytest
 
-from speech2note.engine import resolve_model_path
+from speech2note.whisper_models import resolve_model_path
 
 faster_whisper_utils = pytest.importorskip("faster_whisper.utils")
 

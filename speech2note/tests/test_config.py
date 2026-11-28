@@ -3,10 +3,9 @@ from __future__ import annotations
 
 import pytest
 
-from speech2note.config import (
-    BatchConfig, EngineConfig, LiveConfig, parse_language_list, validate_language, validate_model,
-)
+from speech2note.config import BatchConfig, EngineConfig, LiveConfig, validate_model
 from speech2note.exceptions import ConfigError
+from speech2note.languages import parse_language_list, validate_language
 
 
 @pytest.mark.parametrize(
@@ -112,7 +111,6 @@ def test_parse_language_list_accepts_names_and_codes_together():
 
 
 def test_every_whisper_language_has_a_unique_name():
-    from speech2note.config import LANGUAGE_NAMES, language_name
+    from speech2note.languages import LANGUAGE_NAMES
 
     assert len(set(LANGUAGE_NAMES.values())) == len(LANGUAGE_NAMES)
-    assert language_name("pl") == "Polish" and language_name("zz") == "zz"

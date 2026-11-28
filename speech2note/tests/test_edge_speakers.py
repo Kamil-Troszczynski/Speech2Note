@@ -25,17 +25,17 @@ import pytest
 from speech2note import cache, diarization_models
 from speech2note.batch import BatchTranscriber
 from speech2note.config import BatchConfig
-from speech2note.diarization import SpeakerTurn, require_speaker_support, SherpaDiarizer
+from speech2note.diarization import SherpaDiarizer, SpeakerTurn, require_speaker_support
 from speech2note.diarization_models import (
     EMBEDDING_URL,
     SEGMENTATION_ARCHIVE_URL,
     ensure_diarization_models,
     speaker_support_status,
 )
-from speech2note.engine import Segment, TranscriptionResult, Word
 from speech2note.exceptions import DependencyMissingError, DiarizationError, ModelDownloadError
-from speech2note.markdown_writer import NoteMetadata, render_markdown
+from speech2note.rendering import TranscriptMetadata, render_markdown
 from speech2note.speakers import assign_speakers
+from speech2note.transcript import Segment, TranscriptionResult, Word
 
 STEP = 0.3  # seconds per word in the snapping fixtures: three moved words stay under 1 s
 
@@ -364,7 +364,7 @@ def test_speaker_paragraph_escapes_markdown_special_characters():
     segment = Segment(3, 4, "*bold* _it_ #1 [link] `code`", speaker=1)
     result = TranscriptionResult([segment], "en", 5.0, "cpu", "int8")
 
-    note = render_markdown(result, NoteMetadata.from_result("a.wav", result, "tiny",
+    note = render_markdown(result, TranscriptMetadata.from_result("a.wav", result, "tiny",
                                                              datetime(2026, 1, 1)))
 
     assert "**[00:00:03] Speaker 1:** \\*bold\\* \\_it\\_ \\#1 \\[link\\] \\`code\\`" in note
@@ -374,7 +374,7 @@ def test_speaker_paragraph_escapes_a_leading_list_marker_text():
     segment = Segment(0, 1, "- not a list", speaker=2)
     result = TranscriptionResult([segment], "en", 1.0, "cpu", "int8")
 
-    note = render_markdown(result, NoteMetadata.from_result("a.wav", result, "tiny",
+    note = render_markdown(result, TranscriptMetadata.from_result("a.wav", result, "tiny",
                                                              datetime(2026, 1, 1)))
 
     # The text is escaped before the bold label is prepended, so a leading "-" is escaped too.
@@ -387,7 +387,7 @@ def test_no_diarizer_turns_leaves_note_unlabelled_and_logs_a_warning(tmp_path, a
                                                                     caplog):
     audio = audio_factory.audio("quiet.wav")
     factory = fake_factory(segments=[Segment(0.0, 1.0, "Hello there.")])
-    config = BatchConfig([audio], tmp_path / "out", speakers=True)
+    config = BatchConfig(tmp_path / "out", speakers=True)
 
     with caplog.at_level(logging.WARNING, logger="speech2note.batch"):
         report = BatchTranscriber(factory, config, 1, "fake", probe_file=lambda p: None,
@@ -401,7 +401,7 @@ def test_no_diarizer_turns_leaves_note_unlabelled_and_logs_a_warning(tmp_path, a
 def test_turns_without_word_timing_label_whole_segments(tmp_path, audio_factory, fake_factory):
     audio = audio_factory.audio("two.wav")
     factory = fake_factory(segments=[Segment(0.0, 2.0, "Hi there")])  # no words returned
-    config = BatchConfig([audio], tmp_path / "out", speakers=True)
+    config = BatchConfig(tmp_path / "out", speakers=True)
     diarizer = Diarizer([SpeakerTurn(0.0, 1.0, 7), SpeakerTurn(1.0, 2.0, 3)])
 
     BatchTranscriber(factory, config, 1, "fake", probe_file=lambda p: None,
@@ -423,7 +423,7 @@ def test_diarization_error_fails_only_that_file_with_its_message(tmp_path, audio
                 raise DiarizationError("speaker model rejected this recording")
             return [SpeakerTurn(0, 10, 0)]
 
-    config = BatchConfig([good, bad], tmp_path / "out", speakers=True)
+    config = BatchConfig(tmp_path / "out", speakers=True)
     report = BatchTranscriber(fake_factory(), config, 1, "fake", probe_file=lambda p: None,
                               diarizer_factory=Failing).run([good, bad])
 
@@ -439,7 +439,7 @@ def test_unexpected_diarizer_exception_is_reported_with_its_type(tmp_path, audio
         def diarize(self, audio, sample_rate=16000):
             raise RuntimeError("onnx runtime exploded")
 
-    config = BatchConfig([audio], tmp_path / "out", speakers=True)
+    config = BatchConfig(tmp_path / "out", speakers=True)
     [result] = BatchTranscriber(fake_factory(), config, 1, "fake", probe_file=lambda p: None,
                                 diarizer_factory=Crashing).run([audio]).results
 
@@ -458,7 +458,7 @@ def test_model_download_error_in_factory_fails_one_file_and_the_next_retries(tmp
             raise ModelDownloadError("no network for the speaker model")
         return Diarizer([SpeakerTurn(0, 10, 0)])
 
-    config = BatchConfig([first, second], tmp_path / "out", speakers=True)
+    config = BatchConfig(tmp_path / "out", speakers=True)
     report = BatchTranscriber(fake_factory(), config, 1, "fake", probe_file=lambda p: None,
                               diarizer_factory=factory).run([first, second])
 
@@ -479,7 +479,7 @@ def test_each_worker_thread_creates_and_uses_its_own_diarizer(tmp_path, audio_fa
         time.sleep(0.02)
         return diarizer
 
-    config = BatchConfig(files, tmp_path / "out", speakers=True)
+    config = BatchConfig(tmp_path / "out", speakers=True)
     report = BatchTranscriber(fake_factory(delay=0.05), config, 3, "fake", probe_file=lambda p: None,
                               diarizer_factory=factory).run(files)
 
@@ -493,7 +493,7 @@ def test_speaker_identification_requires_a_diarizer_factory_in_the_runner(tmp_pa
     from speech2note.exceptions import ConfigError
 
     with pytest.raises(ConfigError):
-        BatchTranscriber(fake_factory(), BatchConfig([], tmp_path, speakers=True), 1, "fake")
+        BatchTranscriber(fake_factory(), BatchConfig(tmp_path, speakers=True), 1, "fake")
 
 
 

@@ -1,6 +1,6 @@
 """Turns user requests plus detected hardware into concrete run settings.
 
-Shared by the CLI and the GUI so both make identical decisions.
+Used by the CLI for both batch and live runs.
 """
 
 from __future__ import annotations
@@ -10,13 +10,11 @@ from datetime import datetime
 from pathlib import Path
 from typing import List, Optional, Tuple
 
-from speech2note.config import EngineConfig
+from speech2note.config import DEFAULT_OUTPUT_DIR, EngineConfig
 from speech2note.diarization_models import speaker_support_status
-from speech2note.engine import model_source
 from speech2note.hardware import HardwareInfo, WorkerPlan, plan_workers, resolve_device
-from speech2note.markdown_writer import OutputPathAllocator
-
-DEFAULT_OUTPUT_DIR = "notes"
+from speech2note.output import OutputPathAllocator
+from speech2note.whisper_models import model_source
 
 
 @dataclass(frozen=True)
@@ -80,6 +78,6 @@ def summarize_system(hw: HardwareInfo, model: str, requested_device: str) -> Sys
 
 
 def resolve_live_output(requested: Optional[Path], overwrite: bool) -> Path:
-    """Pick the live note path: the requested one or ``notes/live_<timestamp>.md``."""
-    path = requested or Path(DEFAULT_OUTPUT_DIR) / f"live_{datetime.now():%Y%m%d_%H%M%S}.md"
+    """Pick the live transcript path: the requested one or ``transcripts/live_<timestamp>.md``."""
+    path = requested or DEFAULT_OUTPUT_DIR / f"live_{datetime.now():%Y%m%d_%H%M%S}.md"
     return OutputPathAllocator(path.parent, overwrite).reserve(path)

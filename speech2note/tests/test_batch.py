@@ -7,14 +7,14 @@ from pathlib import Path
 
 import pytest
 
-from speech2note.audio import discover_inputs
 from speech2note.batch import BatchTranscriber
 from speech2note.config import BatchConfig
-from speech2note.engine import Segment
+from speech2note.inputs import discover_inputs
+from speech2note.transcript import Segment
 
 
 def _run(factory, files, output_dir: Path, workers: int, **kwargs):
-    config = BatchConfig(list(files), output_dir, workers)
+    config = BatchConfig(output_dir, workers)
     runner = BatchTranscriber(factory, config, workers=workers, model_name="fake", **kwargs)
     return runner.run(list(files))
 

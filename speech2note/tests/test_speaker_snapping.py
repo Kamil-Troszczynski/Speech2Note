@@ -3,8 +3,8 @@
 from __future__ import annotations
 
 from speech2note.diarization import SpeakerTurn
-from speech2note.engine import Segment, Word
 from speech2note.speakers import assign_speakers
+from speech2note.transcript import Segment, Word
 
 
 def _segment(text: str, step: float = 0.4, start: float = 0.0) -> Segment:

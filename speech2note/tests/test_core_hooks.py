@@ -1,4 +1,4 @@
-"""Hooks the GUI relies on: batch listener/cancel, live listener/stop, device listing."""
+"""Core hooks: batch listener/cancel, live listener/stop, device listing."""
 from __future__ import annotations
 
 import sys
@@ -13,9 +13,9 @@ import pytest
 from speech2note.batch import CANCELLED_MESSAGE, BatchListener, BatchTranscriber, FileResult
 from speech2note.config import BatchConfig, LiveConfig
 from speech2note.devices import InputDevice, list_input_devices
-from speech2note.engine import Segment
 from speech2note.exceptions import AudioDeviceError, DependencyMissingError
 from speech2note.live import LiveListener, LiveSession
+from speech2note.transcript import Segment
 
 NO_PROBE = lambda path: None  # noqa: E731  (fake files need no decoding)
 
@@ -46,7 +46,7 @@ def _files(tmp_path: Path, count: int) -> List[Path]:
 
 
 def _runner(tmp_path, factory, files, listener, workers=1) -> BatchTranscriber:
-    config = BatchConfig(files, tmp_path / "out")
+    config = BatchConfig(tmp_path / "out")
     return BatchTranscriber(factory, config, workers, "fake", probe_file=NO_PROBE, listener=listener)
 
 

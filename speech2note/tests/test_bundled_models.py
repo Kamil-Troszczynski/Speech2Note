@@ -1,17 +1,16 @@
-"""Bundled models: lookup, preference over cache/download, and the GUI without a model choice."""
+"""Bundled models: lookup and preference over cache/download."""
 from __future__ import annotations
 
 import hashlib
-import sys
 from pathlib import Path
 from typing import List
 
 import pytest
 
-from speech2note import bundled, diarization_models, engine
+from speech2note import bundled, diarization_models, whisper_models
 from speech2note.config import DEFAULT_MODEL, EngineConfig
-from speech2note.planning import summarize_system
 from speech2note.hardware import HardwareInfo
+from speech2note.planning import summarize_system
 
 faster_whisper_utils = pytest.importorskip("faster_whisper.utils")
 
@@ -69,23 +68,9 @@ def test_env_override_is_used(tmp_path, monkeypatch):
     assert bundled.bundled_whisper_dir("small") == root / "whisper" / "small"
 
 
-def test_nothing_bundled_when_running_from_source(monkeypatch):
+def test_nothing_bundled_without_the_env_var(monkeypatch):
     monkeypatch.delenv(bundled.MODELS_ENV_VAR, raising=False)
     assert bundled.models_root() is None
-
-
-def test_frozen_lookup_finds_pyinstaller_and_macos_layouts(tmp_path, monkeypatch):
-    monkeypatch.setattr(sys, "frozen", True, raising=False)
-    # one-folder build: models live in _internal (sys._MEIPASS)
-    internal = make_models(tmp_path / "app" / "_internal" / "models")
-    monkeypatch.setattr(sys, "executable", str(tmp_path / "app" / "speech2note-gui"))
-    monkeypatch.setattr(sys, "_MEIPASS", str(tmp_path / "app" / "_internal"), raising=False)
-    assert bundled.models_root() == internal
-    # macOS .app: Contents/MacOS/exe with Contents/Resources/models
-    mac = make_models(tmp_path / "S.app" / "Contents" / "Resources" / "models")
-    monkeypatch.setattr(sys, "executable", str(tmp_path / "S.app" / "Contents" / "MacOS" / "exe"))
-    monkeypatch.delattr(sys, "_MEIPASS")
-    assert bundled.models_root() == mac
 
 
 def test_bundled_dir_is_preferred_and_nothing_is_downloaded(tmp_path, monkeypatch):
@@ -93,8 +78,8 @@ def test_bundled_dir_is_preferred_and_nothing_is_downloaded(tmp_path, monkeypatc
     monkeypatch.setenv(bundled.MODELS_ENV_VAR, str(root))
     monkeypatch.setattr(faster_whisper_utils, "download_model",
                         lambda *a, **k: pytest.fail("must not look up or download"))
-    assert engine.resolve_model_path("small") == str(root / "whisper" / "small")
-    assert engine.model_source("small") == "bundled"
+    assert whisper_models.resolve_model_path("small") == str(root / "whisper" / "small")
+    assert whisper_models.model_source("small") == "bundled"
 
 
 def test_other_models_still_use_cache_or_download(tmp_path, monkeypatch):
@@ -102,19 +87,19 @@ def test_other_models_still_use_cache_or_download(tmp_path, monkeypatch):
     calls: List[str] = []
     monkeypatch.setattr(faster_whisper_utils, "download_model",
                         lambda m, local_files_only=False: calls.append(m) or f"/cache/{m}")
-    assert engine.resolve_model_path("medium") == "/cache/medium"
+    assert whisper_models.resolve_model_path("medium") == "/cache/medium"
     assert calls == ["medium"]
 
 
 def test_model_source_cached_and_download(monkeypatch):
     monkeypatch.setattr(faster_whisper_utils, "download_model", lambda m, local_files_only=False: "/c")
-    assert engine.model_source("small") == "cached"
+    assert whisper_models.model_source("small") == "cached"
 
     def missing(m, local_files_only=False):
         raise FileNotFoundError
 
     monkeypatch.setattr(faster_whisper_utils, "download_model", missing)
-    assert engine.model_source("small") == "downloaded on first use"
+    assert whisper_models.model_source("small") == "downloaded on first use"
 
 
 def test_system_summary_row_names_model_and_origin(tmp_path, monkeypatch):
@@ -157,60 +142,3 @@ def test_download_into_explicit_folder_reuses_intact_files(tmp_path, pinned_chec
     paths = diarization_models.download_diarization_models(
         tmp_path / "diarization", opener=lambda *a, **k: pytest.fail("intact files need no download"))
     assert paths.embedding.parent == tmp_path / "diarization"
-
-
-# ---- GUI ----------------------------------------------------------------------------------
-
-pytest.importorskip("PySide6")
-pytest.importorskip("pytestqt")
-
-from PySide6.QtWidgets import QComboBox, QLabel  # noqa: E402
-
-from gui_support import Harness, wait_idle  # noqa: E402
-from speech2note.gui.settings import FilesSettings, LiveSettings, SettingsStore  # noqa: E402
-
-
-@pytest.fixture
-def harness(qtbot, tmp_path, monkeypatch, fake_factory):
-    monkeypatch.chdir(tmp_path)
-    h = Harness(tmp_path, fake_factory)
-    yield h
-    h.close_all()
-
-
-def test_tabs_have_no_model_widget(harness):
-    win = harness.window()
-    for tab in (win.files_tab, win.live_tab):
-        assert not hasattr(tab.choices, "model_combo")
-        assert "Model:" not in [label.text() for label in tab.findChildren(QLabel)]
-        for combo in tab.findChildren(QComboBox):
-            items = [combo.itemText(i) for i in range(combo.count())]
-            assert "medium" not in items and "small" not in items
-
-
-def test_settings_have_no_model_and_old_keys_are_ignored(harness):
-    assert not hasattr(FilesSettings(), "model") and not hasattr(LiveSettings(), "model")
-    store = harness.settings()
-    store.setValue("files/model", "medium")
-    store.setValue("live/model", "large-v2")
-    loaded = SettingsStore(store)
-    assert loaded.load_files().language is None and loaded.load_live().language is None
-
-
-def test_jobs_always_use_small(harness, qtbot, audio_factory):
-    win = harness.window()
-    win.files_tab.add_paths([audio_factory.audio("a.wav")])
-    win.files_tab.start()
-    wait_idle(qtbot, win)
-    win.live_tab.start()
-    win.live_tab.stop()
-    wait_idle(qtbot, win)
-    assert harness.make_factory_calls
-    assert {config.model_size for config in harness.make_factory_calls} == {"small"}
-
-
-def test_system_tab_shows_model_and_origin(harness, tmp_path, monkeypatch):
-    monkeypatch.setenv(bundled.MODELS_ENV_VAR, str(make_models(tmp_path / "models")))
-    win = harness.window()
-    texts = [label.text() for label in win.system_tab.findChildren(QLabel)]
-    assert "small (bundled)" in texts
