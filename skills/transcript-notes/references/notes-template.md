@@ -90,7 +90,7 @@ made or which transcription errors were corrected. Those go in the report to the
 
 ## Mermaid fallback
 
-Diagrams are normally drawn with the diagram-design skill and embedded as SVG (see SKILL.md, step 4a).
+Diagrams are normally drawn with the diagram-design skill and embedded as SVG (see SKILL.md, step 4b).
 Use a Mermaid code block only when that skill or its dependencies are unavailable:
 
 ````

@@ -148,7 +148,7 @@ The note is a record of what the transcript covers, explained and checked. It is
 prepare next", "Next steps", "Action items", "Recommendations" or "To do" sections, no checklists
 (`- [ ]`), and no advice to the reader ("prepare…", "practise…", "make sure you…") in any section,
 including the cram sheet. If the user wants a study plan or a to-do list, they will ask for it
-separately. Self-test questions with their answers (step 4c) are study material, not tasks, and are allowed.
+separately. Self-test questions with their answers (step 4a) are study material, not tasks, and are allowed.
 
 **The note is written in the language of the transcript.** A Polish transcript gives a Polish note, an
 English one an English note. For a mixed-language transcript, use the language most of the conversation is
@@ -171,11 +171,11 @@ stay inside its content budget. Its budget wins over any other count in this ski
   the explanation (prose or bullets): no "asked by … at 12:03" line, no who-asked, no timestamp.
 - **Clean language.** No filler, no "Speaker 1 said that…" narration, no repetition. Short paragraphs,
   bullets for real lists, tables for comparisons. Bold only the few terms a reader must remember, at their
-  first appearance; never bold every list item. Step 4b removes what slips through.
+  first appearance; never bold every list item. Step 4c removes what slips through.
 - **Diagrams sparingly, drawn with diagram-design.** Add a diagram only where structure is hard to convey
   in prose: a process or pipeline, a hierarchy, an architecture, a cause-and-effect chain, a timeline.
   Zero or one per note (minimal-notes budget), and never a diagram of what a table already shows.
-  Draw every diagram with the **diagram-design** skill — see step 4a. Embed it in the note as an image,
+  Draw every diagram with the **diagram-design** skill — see step 4b. Embed it in the note as an image,
   `![<one-line caption>](<note-name>-diagrams/<slug>.svg)`, on its own line right after the paragraph or
   concept box it illustrates; the alt text becomes the caption in the PDF.
 - **A box never crosses a page break.** Every concept box (and any other `>` block) must start and end
@@ -207,7 +207,7 @@ stay inside its content budget. Its budget wins over any other count in this ski
 Do not pad. A 10-minute chat about one idea may deserve a single page, and a 2-hour lecture may need many
 sections. Every sentence should help someone understand or remember the material.
 
-### 4c. Build the study parts with the study-notes-synthesizer skill
+### 4a. Build the study parts with the study-notes-synthesizer skill
 
 Every note is also a study guide. Read the **study-notes-synthesizer** skill (installed next to this one, in
 `skills/study-notes-synthesizer/`) and apply its framework to the note, with these settings fixed by this
@@ -237,7 +237,7 @@ skill, so do not stop to ask about them:
 - **Form:** no emoji (its template's ⚠ is replaced by the plain section heading), no checklists. Humanizer
   edits these sections like the rest.
 
-### 4a. Draw the diagrams with the diagram-design skill
+### 4b. Draw the diagrams with the diagram-design skill
 
 This skill delegates diagrams to the **diagram-design** skill (installed next to it, in
 `skills/diagram-design/` of this repository, or wherever the user's skills live). Invoke it (or, if it
@@ -300,7 +300,7 @@ For each diagram:
 If the diagram-design skill or its Python/Playwright dependencies are unavailable, fall back to a Mermaid
 code block (see `references/notes-template.md`, "Mermaid fallback") and say so in the report.
 
-### 4b. Edit the prose with the humanizer skill (mandatory)
+### 4c. Edit the prose with the humanizer skill (mandatory)
 
 This step is never skipped and never replaced by "writing in its style" while drafting: run the
 humanizer skill on the finished Markdown every time.
@@ -397,7 +397,7 @@ corrected, and anything you could not verify. These go in the report only, never
 - Is the whole note (headings, boxes, tables, diagram labels, captions) in the transcript's language?
 - Would someone who missed the conversation understand every section?
 - Is every genuine question answered somewhere, as a concept box?
-- Does the note follow study-notes-synthesizer (step 4c): concept order, plain before formal in every box,
+- Does the note follow study-notes-synthesizer (step 4a): concept order, plain before formal in every box,
   confusable pairs contrasted, a gaps section, self-test questions at three depths with answers, and a cram
   sheet of at most 12 items?
 - Is the note minimal (minimal-notes): no element repeating another, inside the content budget, at most

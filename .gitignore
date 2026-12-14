@@ -3,10 +3,10 @@ __pycache__/
 *.egg-info/
 .pytest_cache/
 output/
-speech2note/notes/
 dist/
 build/
 transcripts/
 /input
 speech2note/packaging/models/
-.ruff_cache
+.ruff_cache/
+.mypy_cache/

@@ -9,7 +9,7 @@ Flags, outside code, LaTeX and link targets:
 
     python check_prose.py notes.md      # prints each hit with its line number; exit code 1 if any
 
-Run it after the humanizer pass (step 4b) and fix every hit by rewriting the sentence: split it, or use a
+Run it after the humanizer pass (step 4c) and fix every hit by rewriting the sentence: split it, or use a
 comma, colon, period or parentheses. Fix a long sentence by splitting it or moving its conditions into
 a short list, without dropping any of them.
 """
