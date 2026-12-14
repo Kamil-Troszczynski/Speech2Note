@@ -9,30 +9,10 @@ Offline speech-to-text plus Claude skills that turn a recording into a verified 
 
 - Transcription is local: [faster-whisper](https://github.com/SYSTRAN/faster-whisper) with the Whisper `small`
   model on CPU or an NVIDIA GPU. Audio is never uploaded.
-- There is no app. Put a recording in `input/` and ask Claude for notes. The `transcript-notes` skill
-  transcribes it and writes the note.
+- There is no app. Put a recording in `input/` and ask Claude for notes, for example *"Make notes from
+  input/lecture.m4a"*. Claude installs what is missing, transcribes the recording and writes the note.
 - The note is in the recording's language, checked against cited sources, and ends with self-test questions and a
   cram sheet.
-
-## Quick start
-
-```bash
-cd speech2note
-python -m venv .venv && source .venv/bin/activate        # Windows: .venv\Scripts\activate
-pip install -e ".[speakers]"
-pip install markdown playwright && python -m playwright install chromium   # for the note PDF
-```
-
-Then, from the repository root in Claude Code: *"Make notes from input/lecture.m4a"*.
-
-To transcribe without Claude:
-
-```bash
-speech2note transcribe input/lecture.m4a -o transcripts                     # language auto-detected
-speech2note transcribe input/meeting.mp3 -o transcripts --languages en,pl   # mixed languages
-speech2note transcribe input/call.mp3 -o transcripts --speakers             # dialogue with speaker labels
-speech2note live                                                            # microphone, needs the [live] extra
-```
 
 ## Folders
 
