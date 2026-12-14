@@ -11,8 +11,9 @@ decisions were made → no "Decisions"). Never add a to-do section ("What to pre
 >
 > **In one sentence:** <what this conversation was about and its main takeaway>
 
-## Key takeaways
-- 3–7 bullets a reader should remember even if they read nothing else.
+## Gaps in the material
+- At most 4 one-line bullets (minimal-notes budget). Topics the recording announced or left for later and did not cover enough to study from, and passages
+  the transcript lost. Facts about the recording, no advice. Drop the section only if there are no gaps.
 
 ## <Topic 1>
 Short explanatory paragraphs merging everything said about this topic, enriched with research [1].
@@ -22,6 +23,8 @@ Short explanatory paragraphs merging everything said about this topic, enriched 
 >
 > A transformer is a neural-network architecture that processes a whole sequence at once and uses
 > *attention* to decide which words matter for each other.
+>
+> Formally: <the textbook's or the source's definition> [2].
 >
 > Longer explanation: the answer given in the conversation, completed and corrected with research [2].
 > Add an analogy or example if it helps. Formulas are LaTeX, inline like $d_k$ or on their own line:
@@ -37,8 +40,20 @@ Short explanatory paragraphs merging everything said about this topic, enriched 
 |---|---|---|
 | A | … | … |
 
+## Test yourself
+1. Recall: What is attention?
+2. Application: <a short case the reader solves with the note>
+3. Why X, not Y: Why does a transformer use attention instead of recurrence?
+
+## Answers
+1. <short answer> (section "<Topic 1>", [2])
+2. …
+
+## Cram sheet
+- Replaces a key-takeaways list. At most 12 telegraphic, high-yield items: numbers, thresholds, deadlines, who does what.
+
 ## Glossary
-- **Term:** one-line definition (only terms not already explained above, or a short recap of them).
+- **Term:** one-line definition, only for terms the note uses but never explains. Otherwise no glossary.
 
 ## Decisions
 - What was decided, stated as a fact (who decided, if mentioned).
@@ -59,6 +74,8 @@ made or which transcription errors were corrected. Those go in the report to the
 ## Concept boxes
 
 - Title the box with the concept in bold ("**Attention**"), not the literal question.
+- Plain explanation first, then the formal definition in a paragraph starting "Formally:" (translated).
+- Two concepts a reader could confuse share one box or one table that contrasts them point by point.
 - Inside the box: only the bold heading, then a one-sentence answer, the explanation (prose or bullets)
   and an example if it helps. No "asked by … at …" line, no timestamp, no "In short:" label.
 - A box must fit on one PDF page, and should take at most about 40% of one (10–14 lines, one table or

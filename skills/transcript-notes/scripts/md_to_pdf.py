@@ -38,8 +38,8 @@ MERMAID_VERSION = "10.9.1"
 MERMAID_URL = f"https://cdn.jsdelivr.net/npm/mermaid@{MERMAID_VERSION}/dist/mermaid.min.js"
 RENDER_TIMEOUT_MS = 30_000
 # A4 minus the @page margins, in CSS px (96 per inch): the area one box must fit into.
-CONTENT_WIDTH_PX = round((210 - 16 - 16) / 25.4 * 96)
-CONTENT_HEIGHT_PX = round((297 - 18 - 20) / 25.4 * 96)
+CONTENT_WIDTH_PX = round((210 - 20 - 20) / 25.4 * 96)
+CONTENT_HEIGHT_PX = round((297 - 20 - 22) / 25.4 * 96)
 LONG_BOX_SHARE = 0.4   # taller boxes often leave a large gap at the bottom of the page before them
 
 CALLOUT = re.compile(r'<blockquote>\s*<p>\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]\s*', re.IGNORECASE)
@@ -59,37 +59,36 @@ MATH_INLINE = re.compile(r"(?<![\\$\w])\$(?=[^\s$])([^$\n]*?[^\s\\$])\$(?![\d$])
 QUOTE_PREFIX = re.compile(r"^[ \t]*>[ \t]?", re.MULTILINE)
 
 CSS = """
-@page { size: A4; margin: 18mm 16mm 20mm 16mm; }
+/* Minimal, monochrome style (skills/minimal-notes): grey scale only, no fills, whitespace instead of rules. */
+@page { size: A4; margin: 20mm 20mm 22mm 20mm; }
 body { font-family: "Inter", "Segoe UI", "Helvetica Neue", Arial, "DejaVu Sans", sans-serif;
-       font-size: 10.5pt; line-height: 1.55; color: #26211d; }
-h1 { font-size: 21pt; margin: 0 0 6pt; color: #1f1a17; border-bottom: 3px solid #e8964f; padding-bottom: 6pt; }
-h2 { font-size: 14.5pt; margin: 20pt 0 6pt; color: #b2551f; break-after: avoid; }
-h3 { font-size: 12pt; margin: 14pt 0 4pt; break-after: avoid; }
+       font-size: 10.5pt; line-height: 1.6; color: #1a1a1a; }
+h1 { font-size: 18pt; font-weight: 600; margin: 0 0 10pt; color: #1a1a1a; }
+h2 { font-size: 12.5pt; font-weight: 600; margin: 22pt 0 6pt; color: #1a1a1a; break-after: avoid; }
+h3 { font-size: 11pt; font-weight: 600; margin: 14pt 0 4pt; break-after: avoid; }
 p, li { orphans: 3; widows: 3; }
-a { color: #b2551f; text-decoration: none; }
-code { font-family: "JetBrains Mono", "DejaVu Sans Mono", Consolas, monospace; font-size: 9pt;
-       background: #f6efe8; padding: 1px 4px; border-radius: 3px; }
-pre { background: #f6efe8; padding: 8pt 10pt; border-radius: 6px; overflow-wrap: anywhere;
+strong { font-weight: 600; }
+a { color: #1a1a1a; text-decoration: none; }
+code { font-family: "JetBrains Mono", "DejaVu Sans Mono", Consolas, monospace; font-size: 9pt; color: #1a1a1a; }
+pre { border-left: 1px solid #e5e5e5; padding: 2pt 10pt; overflow-wrap: anywhere;
       white-space: pre-wrap; break-inside: avoid; }
-pre code { background: none; padding: 0; }
 table { border-collapse: collapse; width: 100%; margin: 8pt 0; font-size: 9.5pt; break-inside: avoid; }
-th { background: #fbe8d6; text-align: left; }
-th, td { border: 1px solid #ebdacb; padding: 5pt 7pt; vertical-align: top; }
-blockquote { margin: 10pt 0; padding: 6pt 12pt; border-left: 4px solid #e8964f; background: #fdf4ec;
-             border-radius: 0 6px 6px 0; break-inside: avoid; }  /* a box starts and ends on one page */
+th { font-weight: 600; text-align: left; border-bottom: 1px solid #1a1a1a; }
+th, td { padding: 4pt 8pt 4pt 0; vertical-align: top; }
+td { border-bottom: 1px solid #e5e5e5; }
+blockquote { margin: 12pt 0; padding: 0 0 0 12pt; border-left: 1px solid #c8c8c8;
+             break-inside: avoid; }  /* a box starts and ends on one page */
 blockquote p { margin: 4pt 0; }
-blockquote.callout-warning, blockquote.callout-caution { border-left-color: #c0392b; background: #fbeceb; }
-blockquote.callout-tip { border-left-color: #6b8f71; background: #eef4ef; }
+blockquote.callout-warning, blockquote.callout-caution { border-left-color: #1a1a1a; }
 .math-display { text-align: center; margin: 8pt 0; overflow-x: auto; break-inside: avoid; }
-.math-error { color: #c0392b; font-family: monospace; }
+.math-error { color: #1a1a1a; text-decoration: underline wavy; font-family: monospace; }
 .mermaid { text-align: center; margin: 12pt 0; break-inside: avoid; }
 .mermaid svg { max-width: 100%; height: auto; }
-figure.diagram { margin: 12pt 0 14pt; break-inside: avoid; text-align: center; }
-figure.diagram svg { display: block; width: 100%; max-width: 720px; height: auto; margin: 0 auto;
-                     border-radius: 6px; }
+figure.diagram { margin: 14pt 0 16pt; break-inside: avoid; text-align: center; }
+figure.diagram svg { display: block; width: 100%; max-width: 720px; height: auto; margin: 0 auto; }
 figure.diagram img { max-width: 100%; height: auto; }
-figure.diagram figcaption { font-size: 8.5pt; color: #8c7b6f; margin-top: 4pt; }
-hr { border: none; border-top: 1px solid #ebdacb; margin: 16pt 0; }
+figure.diagram figcaption { font-size: 8.5pt; color: #6b6b6b; margin-top: 4pt; }
+hr { border: none; border-top: 1px solid #e5e5e5; margin: 16pt 0; }
 input[type=checkbox] { margin-right: 4pt; }
 """
 
@@ -306,7 +305,7 @@ def render_pdf(page_html: str, has_diagrams: bool, output: Path, has_math: bool 
         if has_diagrams:
             draw_mermaid(page)
         fits = report_tall_boxes(page)
-        footer = ('<div style="font-size:8px;color:#8c7b6f;width:100%;text-align:center;">'
+        footer = ('<div style="font-size:8px;color:#6b6b6b;width:100%;text-align:center;">'
                   '<span class="pageNumber"></span> / <span class="totalPages"></span></div>')
         page.pdf(path=str(output), format="A4", print_background=True, display_header_footer=True,
                  header_template="<div></div>", footer_template=footer, prefer_css_page_size=True)

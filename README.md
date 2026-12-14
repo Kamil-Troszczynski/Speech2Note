@@ -29,8 +29,9 @@ ffmpeg is needed.
 1. **Transcribe**: `speech2note transcribe input/<file> -o transcripts` writes `transcripts/<file>.md`
    (the skill runs this for you when you give it a recording).
 2. **Write the note**: the `transcript-notes` skill reads the transcript, verifies every explanation
-   against sources, writes the note in the transcript's language, draws diagrams with `diagram-design`,
-   edits the prose with `humanizer`, and renders the PDF. Its rules are in
+   against sources, writes the note in the transcript's language, builds the study parts with
+   `study-notes-synthesizer`, keeps the note short and plain with `minimal-notes`, draws diagrams with `diagram-design`, edits the prose with `humanizer`,
+   and renders the PDF. Its rules are in
    [skills/transcript-notes/SKILL.md](skills/transcript-notes/SKILL.md).
 
 **Quick start (transcription only)**
@@ -48,6 +49,8 @@ cd .. && speech2note transcribe input/interview.mp3 --language en   # writes tra
 |---|---|
 | [`transcript-notes`](skills/transcript-notes/SKILL.md) | the main skill: transcript (or recording) → verified note in Markdown and PDF |
 | [`diagram-design`](skills/diagram-design/SKILL.md) | diagrams as HTML/SVG, called by `transcript-notes` ([source](https://github.com/cathrynlavery/diagram-design), MIT) |
+| [`study-notes-synthesizer`](skills/study-notes-synthesizer/SKILL.md) | study-guide structure (plain-then-formal, confusable pairs, self-tests, cram sheet, gaps), applied by `transcript-notes` ([source](https://github.com/mohitagw15856/pm-claude-skills), MIT) |
+| [`minimal-notes`](skills/minimal-notes/SKILL.md) | content budget and monochrome design for notes, PDF and diagrams (routing idea from ui-skills-root by ibelick, MIT) |
 | [`humanizer`](skills/humanizer/SKILL.md) | removes AI writing patterns, run on every note ([source](https://github.com/blader/humanizer), MIT) |
 
 The note PDF needs `pip install markdown playwright && python -m playwright install chromium`. MathJax, Mermaid

@@ -1,6 +1,6 @@
 ---
 name: transcript-notes
-description: Turn recordings and speech transcripts into verified study notes in Markdown and PDF. Transcribes audio or video from input/ with the speech2note CLI, organises the transcript by topic, verifies every explanation against web sources, writes in the transcript's language with LaTeX formulas, draws diagrams with the diagram-design skill and edits the prose with the humanizer skill. Use whenever the user hands over a recording or a transcript ("transkrypcja") and wants notes, a summary, "notatki", a study sheet or lecture notes, or a cleaned-up version of a conversation, podcast, interview, lecture or meeting, even without saying "notes" (e.g. "zrób z tego coś czytelnego", "make sense of this recording").
+description: Turn recordings and speech transcripts into verified study notes in Markdown and PDF. Transcribes audio or video from input/ with the speech2note CLI, organises the transcript by concept, verifies every explanation against web sources, writes in the transcript's language with LaTeX formulas, builds the study parts (plain-then-formal explanations, confusable pairs, self-test questions, cram sheet, gaps) with the study-notes-synthesizer skill, keeps the note minimal in content and design with the minimal-notes skill, draws diagrams with the diagram-design skill and edits the prose with the humanizer skill. Use whenever the user hands over a recording or a transcript ("transkrypcja") and wants notes, a summary, "notatki", a study sheet or lecture notes, or a cleaned-up version of a conversation, podcast, interview, lecture or meeting, even without saying "notes" (e.g. "zrób z tego coś czytelnego", "make sense of this recording").
 ---
 
 # Transcript → clean notes
@@ -147,19 +147,22 @@ wrong, which claims were corrected) does not appear in the note; summarise it in
 The note is a record of what the transcript covers, explained and checked. It is not a plan: no "What to
 prepare next", "Next steps", "Action items", "Recommendations" or "To do" sections, no checklists
 (`- [ ]`), and no advice to the reader ("prepare…", "practise…", "make sure you…") in any section,
-including the key takeaways. If the user wants a study plan or a to-do list, they will ask for it
-separately.
+including the cram sheet. If the user wants a study plan or a to-do list, they will ask for it
+separately. Self-test questions with their answers (step 4c) are study material, not tasks, and are allowed.
 
 **The note is written in the language of the transcript.** A Polish transcript gives a Polish note, an
 English one an English note. For a mixed-language transcript, use the language most of the conversation is
 in (count the paragraphs per language tag). Everything the reader sees is in that language: the title,
-the section headings from the template ("Key takeaways", "Glossary", "Sources" and the rest, translated),
+the section headings from the template ("Gaps in the material", "Cram sheet", "Sources" and the rest, translated),
 concept-box titles, the source box, table headers, diagram labels, captions and image alt text. Only
 established technical terms stay in English where practitioners say them that way (e.g. "gradient
 boosting", "overfitting" in a Polish note), and source titles keep their original language. The user can
 ask for another language explicitly; otherwise this rule always applies.
 
-Follow the structure in `references/notes-template.md` (read it before writing). The essentials:
+Follow the structure in `references/notes-template.md` (read it before writing). Read the
+**minimal-notes** skill (`skills/minimal-notes/`) first and run its protocol: pick the smallest set of
+sections, boxes, tables and diagrams that covers the material, cut every element that repeats another, and
+stay inside its content budget. Its budget wins over any other count in this skill. The essentials:
 
 - **Organise by topic, not by time.** Merge everything said about a topic, wherever it came up.
 - **Questions become concept explanations.** Each genuine question turns into a concept box titled with
@@ -171,7 +174,7 @@ Follow the structure in `references/notes-template.md` (read it before writing).
   first appearance; never bold every list item. Step 4b removes what slips through.
 - **Diagrams sparingly, drawn with diagram-design.** Add a diagram only where structure is hard to convey
   in prose: a process or pipeline, a hierarchy, an architecture, a cause-and-effect chain, a timeline.
-  Usually 1–3 per note, zero is fine for simple material; a table often beats a diagram for comparisons.
+  Zero or one per note (minimal-notes budget), and never a diagram of what a table already shows.
   Draw every diagram with the **diagram-design** skill — see step 4a. Embed it in the note as an image,
   `![<one-line caption>](<note-name>-diagrams/<slug>.svg)`, on its own line right after the paragraph or
   concept box it illustrates; the alt text becomes the caption in the PDF.
@@ -204,6 +207,36 @@ Follow the structure in `references/notes-template.md` (read it before writing).
 Do not pad. A 10-minute chat about one idea may deserve a single page, and a 2-hour lecture may need many
 sections. Every sentence should help someone understand or remember the material.
 
+### 4c. Build the study parts with the study-notes-synthesizer skill
+
+Every note is also a study guide. Read the **study-notes-synthesizer** skill (installed next to this one, in
+`skills/study-notes-synthesizer/`) and apply its framework to the note, with these settings fixed by this
+skill, so do not stop to ask about them:
+
+- **Inputs:** the transcript is the material. Do not ask for the course, exam format or weak spots. Use what
+  the user said or what the recording says (a lecturer often names the exam format or the hard topics). If
+  the user named weak spots, the note starts with them.
+- **Synthesize, never sequence:** order the sections by concept dependency (what a concept builds on comes
+  first), not by when it came up.
+- **Plain first, then formal:** every concept box opens with a plain-language explanation, then gives the
+  formal definition (the statute's or the textbook's wording, cited), starting that paragraph with the
+  translated word "Formally:" ("Formalnie:"). No bold labels like "Plainly:" or "Builds on:" (humanizer
+  §19): say what a concept builds on in a plain sentence when it helps.
+- **Confusable pairs side by side:** concepts a student could mix up (e.g. aktualizacja and zmiana
+  polityki) get one box or one table that contrasts them point by point.
+- **Gaps:** right after the source box, a short section of at most 4 one-line bullets ("Luki w materiale" in Polish) lists topics the
+  recording announced, started or left for later but did not cover enough to study from, and passages the
+  transcript lost. State them as facts about the recording, never as advice, and never fill a gap with
+  invented material. A gap that research filled and verified is not a gap. An empty list must be earned.
+- **Self-test questions:** at most 6 (minimal-notes budget), before the glossary, a section with questions at three depths for the main
+  concepts: recall, application (a short case), and "why X, not Y". Every question is answerable from the
+  note. Answers come in a separate section after the questions, short, with the section or `[n]` they rest on.
+- **Cram sheet:** after the self-test answers, at most 12 short, high-yield items (numbers, thresholds,
+  deadlines, who is responsible for what). Telegraphic, no padding. It replaces the key-takeaways list
+  (minimal-notes), so the note has no separate "Key takeaways" section.
+- **Form:** no emoji (its template's ⚠ is replaced by the plain section heading), no checklists. Humanizer
+  edits these sections like the rest.
+
 ### 4a. Draw the diagrams with the diagram-design skill
 
 This skill delegates diagrams to the **diagram-design** skill (installed next to it, in
@@ -211,15 +244,17 @@ This skill delegates diagrams to the **diagram-design** skill (installed next to
 cannot be invoked as a skill, read its `SKILL.md`) and follow its workflow for each diagram, with these
 settings fixed by this skill — they are standing instructions, so do not stop to ask about them:
 
-- **Style guide gate:** use the shipped default skin, unless the project has a `.diagram-design` marker or
-  the user asked for a brand. Do not pause to onboard a brand for study notes.
+- **Style guide gate:** use the minimal monochrome skin from the minimal-notes skill (white paper, ink
+  `#1a1a1a`, greys `#6b6b6b`, accent set to the ink colour, emphasis by stroke weight), unless the user
+  asked for a brand. Do not pause to onboard a brand for study notes. No caption text inside the diagram:
+  the Markdown image line carries the caption.
 - **Confirm before drawing:** proceed without asking; mention the chosen types in the final report.
 - **Type:** pick from its visual-type guide (§3) and load that type's reference before drawing. Typical
   fits for notes: Flowchart (algorithm with a loop or decision), Tree (one thing split into parts),
   Steps / Process (ordered pipeline), Sequence (who talks to whom), Timeline, Layer stack, Quadrant,
   Venn. A causal graph (cause → effects, confounders) is drawn as a Flowchart with orthogonal elbows.
 - **Size:** `fit` with a viewBox **720px wide** (height as needed, on the 4px grid). The PDF column is
-  about 673px, so a 720 canvas prints near 1:1 and its 13px names stay readable; the 960–1280 presets
+  about 643px, so a 720 canvas prints near 1:1 and its 13px names stay readable; the 960–1280 presets
   would shrink all text by a third. Use `node-name` 13px and `sublabel` 10px.
 - **Language:** labels in the note's language (the transcript's language, see step 4); arrow labels
   short, all caps (≤14 characters).
@@ -362,6 +397,11 @@ corrected, and anything you could not verify. These go in the report only, never
 - Is the whole note (headings, boxes, tables, diagram labels, captions) in the transcript's language?
 - Would someone who missed the conversation understand every section?
 - Is every genuine question answered somewhere, as a concept box?
+- Does the note follow study-notes-synthesizer (step 4c): concept order, plain before formal in every box,
+  confusable pairs contrasted, a gaps section, self-test questions at three depths with answers, and a cram
+  sheet of at most 12 items?
+- Is the note minimal (minimal-notes): no element repeating another, inside the content budget, at most
+  one diagram, and a monochrome PDF?
 - Are facts from research cited, and does the note state only correct information, with no "⚠️ In the
   conversation" remarks and no list of corrected transcription errors?
 - Is the note free of to-do content: no "what to prepare / next steps / action items" section, no
