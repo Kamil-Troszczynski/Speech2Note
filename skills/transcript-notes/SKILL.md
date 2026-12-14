@@ -278,6 +278,13 @@ Once the Markdown is complete, invoke humanizer (or read its `SKILL.md` if it ca
 **file mode** on the note, and write only its final text back to the file. Settings fixed by this skill:
 
 - **Voice:** reference and technical text, so neutral and plain; no added opinions or reactions.
+- **Plain language first:** apply humanizer's section G (§27 to §31) to every paragraph, box and table cell.
+  The note says each thing directly: the answer first, a verb instead of a noun phrase ("sprawdza", not
+  "dokonuje weryfikacji"), common words instead of urzędowy styl ("że", not "iż", "mieć", not "posiadać"),
+  one idea per sentence and no sentence over 30 words. Facts are stated, not framed: no "warto zauważyć",
+  "należy podkreślić", "wykładowczyni zwraca uwagę, że". Name the speaker only for their own practice
+  or opinion, since the `[n]` citation already credits the recording. Legal and technical terms stay
+  as they are; a hard one is explained once in plain words.
 - **Facts are frozen:** every fact, name, number, formula, date, citation `[n]` and link must survive.
   Check the draft against the original for this before writing it.
 - **Structure is not a tell here:** keep the template's skeleton (headings, the source box, `> [!NOTE]`
@@ -292,7 +299,8 @@ Once the Markdown is complete, invoke humanizer (or read its `SKILL.md` if it ca
   equivalent constructions, in Polish.
 
 Then run `python <this-skill>/scripts/check_prose.py <note>.md`. It flags every semicolon and dash left
-in the prose, with its line. Fix each hit and run it again until it prints `OK`. Do this before rendering
+in the prose and every sentence over 30 words, with its line. Fix each hit (split a long sentence or turn
+its conditions into a short list) and run it again until it prints `OK`. Do this before rendering
 the PDF, so both formats carry the edited text.
 
 ### 5. Save as Markdown and PDF
@@ -361,8 +369,9 @@ corrected, and anything you could not verify. These go in the report only, never
 - Does every box hold only a heading and the explanation, with no "asked at" or timestamp line?
 - Does every box start and end on one page, with no box warnings from the PDF script?
 - Is every formula LaTeX, in the note and in the diagrams, with no "LaTeX error" warnings?
-- Did the humanizer skill actually run on the finished file, does `check_prose.py` print `OK` (no semicolons
-  or dashes), is there no decorative bold or "not X but Y" left, and was no fact, number or citation lost?
+- Did the humanizer skill actually run on the finished file, does `check_prose.py` print `OK` (no semicolons,
+  dashes or sentences over 30 words), is there no decorative bold, "not X but Y", framing or urzędowy styl
+  left, and was no fact, number or citation lost?
 - Does the sources list hold only the most reliable source per claim, each cited in the text, plus the
   recording (by event and topic, no timestamp) wherever a speaker's explanation is used?
 - Was every explanation verified (step 3a): two sources for numbers, formulas, corrections and company

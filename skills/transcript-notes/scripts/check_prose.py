@@ -4,11 +4,14 @@
 Flags, outside code, LaTeX and link targets:
 * semicolons (;)
 * em and en dashes (— –), and double hyphens or a spaced hyphen used as a dash (" -- ", " - ")
+* sentences longer than --max-words words (default 30), the clearest sign of a note written the long
+  way round (humanizer §28). Headings, tables, image lines and the last section (the sources list) are skipped.
 
     python check_prose.py notes.md      # prints each hit with its line number; exit code 1 if any
 
 Run it after the humanizer pass (step 4b) and fix every hit by rewriting the sentence: split it, or use a
-comma, colon, period or parentheses.
+comma, colon, period or parentheses. Fix a long sentence by splitting it or moving its conditions into
+a short list, without dropping any of them.
 """
 
 from __future__ import annotations
@@ -38,12 +41,23 @@ PATTERNS = [
 ]
 
 
+# A sentence ends at . ! ? or … followed by a space and a capital letter (or the end of the line), so
+# abbreviations followed by a number ("art. 10", "ust. 1") do not split a sentence.
+SENTENCE_END = re.compile(r"(?<=[.!?…])\s+(?=[\[(\"„*]*[A-ZĄĆĘŁŃÓŚŹŻ])")
+WORD = re.compile(r"[^\W_]+(?:[-'’][^\W_]+)*")
+SKIP_LONG = re.compile(r"^\s*(?:#|\||!\[)")
+MAX_WORDS = 30
+
+
 def blank(match: re.Match) -> str:
     """Replace a protected span with spaces, keeping newlines so line numbers stay right."""
     return re.sub(r"[^\n]", " ", match.group(0))
 
 
-def check(text: str) -> list[tuple[int, str, str]]:
+def check(text: str, max_words: int = MAX_WORDS) -> list[tuple[int, str, str]]:
+    original = text.splitlines()
+    # The template ends with the sources list, whose entries are titles, not prose.
+    last_section = max((i for i, line in enumerate(original, 1) if line.startswith("## ")), default=len(original) + 1)
     for pattern in (FENCE, DISPLAY_MATH, INLINE_MATH, CODE_SPAN, LINK_TARGET, HTML, URL):
         text = pattern.sub(blank, text)
     hits = []
@@ -56,16 +70,24 @@ def check(text: str) -> list[tuple[int, str, str]]:
             for match in pattern.finditer(line):
                 start = max(0, match.start() - 30)
                 hits.append((number, name, line[start:match.end() + 30].strip()))
+        source = original[number - 1] if number <= len(original) else ""
+        if max_words and number < last_section and not SKIP_LONG.match(source):
+            for sentence in SENTENCE_END.split(line.strip()):
+                words = WORD.findall(sentence)
+                if len(words) > max_words:
+                    hits.append((number, f"long sentence ({len(words)} words)", " ".join(words[:12])))
     return hits
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Flag semicolons and dashes in a note's prose.")
+    parser = argparse.ArgumentParser(description="Flag semicolons, dashes and overlong sentences in a note's prose.")
     parser.add_argument("files", nargs="+", type=Path)
+    parser.add_argument("--max-words", type=int, default=MAX_WORDS,
+                        help=f"longest allowed sentence in words, 0 to skip the check (default {MAX_WORDS})")
     args = parser.parse_args(argv)
     failed = False
     for path in args.files:
-        hits = check(path.read_text(encoding="utf-8"))
+        hits = check(path.read_text(encoding="utf-8"), args.max_words)
         if not hits:
             print(f"OK {path}")
             continue
