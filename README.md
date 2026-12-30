@@ -26,15 +26,18 @@ Offline speech-to-text plus Claude skills that turn a recording into a verified 
 
 ## Skills
 
-| Skill | Role |
-|---|---|
-| [`transcript-notes`](skills/transcript-notes/SKILL.md) | main skill: recording or transcript to a verified note in Markdown and PDF |
-| [`study-notes-synthesizer`](skills/study-notes-synthesizer/SKILL.md) | study-guide parts: plain then formal, confusable pairs, gaps, self-test, cram sheet ([source](https://github.com/mohitagw15856/pm-claude-skills), MIT) |
-| [`minimal-notes`](skills/minimal-notes/SKILL.md) | content budget and monochrome design for the note, PDF and diagrams (adapted from ui-skills-root by ibelick, MIT) |
-| [`diagram-design`](skills/diagram-design/SKILL.md) | diagrams as HTML and SVG ([source](https://github.com/cathrynlavery/diagram-design), MIT) |
-| [`humanizer`](skills/humanizer/SKILL.md) | plain, direct prose without AI writing patterns ([source](https://github.com/blader/humanizer), MIT) |
+[`transcript-notes`](skills/transcript-notes/SKILL.md) is the skill Claude runs. It takes a recording or a
+transcript to a checked note in Markdown and PDF, and holds short extracts of the skills below, so Claude does not
+have to read them in full for every note.
 
-MathJax, Mermaid and the diagram fonts are downloaded once into `~/.cache/transcript-notes/`.
+| Skill | What the notes take from it |
+|---|---|
+| [`study-notes-synthesizer`](skills/study-notes-synthesizer/SKILL.md) | study-guide parts: plain then formal, confusable pairs, gaps, self-test, cram sheet |
+| [`minimal-notes`](skills/minimal-notes/SKILL.md) | content budget and monochrome design of the note, PDF and diagrams |
+| [`diagram-design`](skills/diagram-design/SKILL.md) | diagram layout rules and the scripts that check and export diagrams |
+| [`humanizer`](skills/humanizer/SKILL.md) | plain, direct prose without AI writing patterns |
+
+MathJax, Mermaid and the fonts are downloaded once into `~/.cache/transcript-notes/`.
 
 ## Requirements
 
@@ -48,3 +51,20 @@ MathJax, Mermaid and the diagram fonts are downloaded once into `~/.cache/transc
 The engine's options, mixed-language and speaker modes, output format, troubleshooting, tests and code layout are in
 [speech2note/README.md](speech2note/README.md). The note rules are in
 [skills/transcript-notes/SKILL.md](skills/transcript-notes/SKILL.md).
+
+## Credits
+
+The skills come from these projects, all under the MIT license. Each folder keeps the original license file.
+
+| Skill | Source | Author |
+|---|---|---|
+| `study-notes-synthesizer` | [mohitagw15856/pm-claude-skills](https://github.com/mohitagw15856/pm-claude-skills) | Mohit Aggarwal |
+| `minimal-notes` | adapted from [ibelick/ui-skills](https://github.com/ibelick/ui-skills) | Julien Thibeaut |
+| `diagram-design` | [cathrynlavery/diagram-design](https://github.com/cathrynlavery/diagram-design) | Cathryn Lavery |
+| `humanizer` | [blader/humanizer](https://github.com/blader/humanizer), extended here with the plain-language rules | Siqi Chen |
+
+Transcription uses [faster-whisper](https://github.com/SYSTRAN/faster-whisper) with OpenAI's
+[Whisper](https://github.com/openai/whisper) models, and speaker identification uses
+[sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx). Notes are rendered with
+[MathJax](https://www.mathjax.org), [Mermaid](https://mermaid.js.org), [Playwright](https://playwright.dev) and the
+[Geist](https://github.com/vercel/geist-font) font.
