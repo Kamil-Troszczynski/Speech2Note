@@ -46,4 +46,5 @@ Established terms of the field stay ("skorygowana cena nabycia", "gradient boost
 - Name who acts when it matters: "kierownik zatwierdza", not "zostaje zatwierdzone" (§11).
 - Bold only the box title and the few terms to remember, never the first words of every list item (§19).
 - No semicolons and no dashes or spaced hyphens as punctuation. Use a period, comma, colon or parentheses (§8).
+  An en dash without spaces is fine in a range of numbers: 2026–2028.
 - Sentence case in headings, no emoji (§20).

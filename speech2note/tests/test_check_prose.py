@@ -33,3 +33,9 @@ def test_missing_and_unused_sources_are_reported():
 
 def test_note_without_citations_is_left_alone():
     assert check_prose.check_citations("# T\n\nTekst.\n\n## Podsumowanie\n\n1. Punkt\n") == []
+
+
+def test_dash_is_allowed_only_in_a_range_of_numbers():
+    assert check_prose.check("Zwolnienie za lata 2026–2028.") == []
+    for text in ("Rok – dwanaście miesięcy.", "Rok — dwanaście miesięcy.", "Lata 2026 – 2028.", "Lata 2026—2028."):
+        assert [name for _, name, _ in check_prose.check(text)] == ["em/en dash"], text

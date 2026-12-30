@@ -3,7 +3,7 @@
 
 Flags, outside code, LaTeX and link targets:
 * semicolons (;)
-* em and en dashes (— –), and double hyphens or a spaced hyphen used as a dash (" -- ", " - ")
+* em and en dashes (— –), except an en dash in a range of numbers (2026–2028), and double hyphens or a spaced hyphen used as a dash (" -- ", " - ")
 * citations [n] without an entry in the sources, and sources that are never cited
 * sentences longer than --max-words words (default 30), the clearest sign of a note written the long
   way round (humanizer §28). Headings, tables, image lines and the last section (the sources list) are skipped.
@@ -36,7 +36,7 @@ LINE_PREFIX = re.compile(r"^\s*(?:>\s?)*\s*(?:[-*+]|\d+[.)])?\s*")
 
 PATTERNS = [
     (re.compile(r";"), "semicolon"),
-    (re.compile(r"[—–]"), "em/en dash"),
+    (re.compile(r"—|(?<!\d)–|–(?!\d)"), "em/en dash"),
     (re.compile(r"\s--\s"), "double hyphen used as a dash"),
     (re.compile(r"(?<=\S) - (?=\S)"), "spaced hyphen used as a dash"),
 ]

@@ -33,11 +33,11 @@ Run this before writing the note and once more on the finished draft.
 | Whole note | about 1,500 words for an hour of recording, at most 2,500 |
 | Topic sections | 4 to 8, each opening with its point |
 | Concept boxes | one per real question or hard concept, at most 8 (join related questions), each 4 to 8 lines, with a table or display formula up to 14 |
-| Tables | only for comparisons and lists of values, at most one per section |
+| Tables | only for comparisons and lists of values, at most one per section, not counting a table inside a box |
 | Diagrams | 0 or 1, only where prose and a table both fail (a flow with several sources or a loop). Never a diagram of what a table already shows. |
 | Self-test | at most 6 questions across the three depths, answers one line each |
 | Cram sheet | at most 12 items, it replaces the key takeaways |
-| Sources | at most 20, one per claim |
+| Sources | at most 20, one source may support several claims |
 | Glossary | only terms the note uses but never explains, otherwise no glossary |
 
 Prefer 1 element per need. Use 2 only when the need has two clear angles. Never use 3.

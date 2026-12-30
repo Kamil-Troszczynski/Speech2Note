@@ -127,12 +127,12 @@ in that order), and cut whatever repeats another element. Do not pad.
 | Whole note | about 1,500 words for an hour of recording, at most 2,500. Rules the recording never touched stay out |
 | Topic sections | 4 to 8, fewer for a short recording, each opening with its point |
 | Concept boxes | at most 8, each 4 to 8 lines. With a table or a display formula up to 14 lines, never over 40% of a page |
-| Tables | only comparisons and lists of values, at most one per section |
+| Tables | only comparisons and lists of values, at most one per section, not counting a table inside a box |
 | Diagrams | 0 or 1 |
 | Gaps | at most 4 one-line bullets |
 | Self-test | at most 6 questions, one-line answers |
 | Cram sheet | at most 12 items |
-| Sources | at most 20. Choose them from the claim table before drafting, so nothing has to be trimmed later |
+| Sources | at most 20, and one source may support several claims. Choose them from the claim table before drafting, so nothing has to be trimmed later |
 | Glossary | only terms the note uses and never explains, otherwise none |
 
 - **A record, not a plan.** No "Next steps", "What to prepare", "Action items", "Recommendations" or "To do"
@@ -213,8 +213,9 @@ report.
 
 With the draft saved, read the whole file from disk once, check it against `references/prose-rules.md` and fix
 every hit, in as few edits as possible. Checking from memory does not count: a draft always keeps some of these
-habits. In the same reading check that every number and citation matches the claim table. The rules are the part of the humanizer skill that applies to
-notes. Read the full `skills/humanizer/SKILL.md` only when the user asks for it.
+habits. In the same reading check that every number and citation matches the claim table. The rules are the part
+of the humanizer skill that applies to notes. Read the full `skills/humanizer/SKILL.md` only when the user asks
+for it.
 
 ### 5. Save as Markdown and PDF
 
