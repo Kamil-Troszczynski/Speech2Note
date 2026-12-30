@@ -30,12 +30,14 @@ Run this before writing the note and once more on the finished draft.
 |---|---|
 | Summary at the top | the source box with "In one sentence" only, no separate key-takeaways list |
 | Gaps in the material | at most 4 one-line bullets, or no section when there are none |
+| Whole note | about 1,500 words for an hour of recording, at most 2,500 |
 | Topic sections | 4 to 8, each opening with its point |
-| Concept boxes | one per real question or hard concept, at most about 8, each 4 to 8 lines |
+| Concept boxes | one per real question or hard concept, at most 8 (join related questions), each 4 to 8 lines, with a table or display formula up to 14 |
 | Tables | only for comparisons and lists of values, at most one per section |
-| Diagrams | 0 or 1, rarely 2, only where prose and a table both fail (a flow with several sources or a loop). Never a diagram of what a table already shows. |
+| Diagrams | 0 or 1, only where prose and a table both fail (a flow with several sources or a loop). Never a diagram of what a table already shows. |
 | Self-test | at most 6 questions across the three depths, answers one line each |
 | Cram sheet | at most 12 items, it replaces the key takeaways |
+| Sources | at most 20, one per claim |
 | Glossary | only terms the note uses but never explains, otherwise no glossary |
 
 Prefer 1 element per need. Use 2 only when the need has two clear angles. Never use 3.
@@ -47,14 +49,14 @@ renders this style. Keep these rules when changing it or drawing diagrams.
 
 - **Colour:** near-black text (`#1a1a1a`), grey for secondary text (`#6b6b6b`), light grey lines
   (`#e5e5e5`). No coloured headings, no tinted backgrounds, no accent colours in the note.
-- **Type:** one sans-serif family, body 10.5pt with line height 1.6. Headings differ by size and weight
-  only: title 18pt, section 12.5pt semibold. No underlines or rules under headings.
+- **Type:** one sans-serif family (Geist) in the text, tables and diagrams, body 10.5pt with line height 1.55.
+  Tables, the source box and the sources are 9.5pt, captions 9pt, nothing in a diagram under 8pt. Headings
+  differ by size and weight only: title 20pt, section 14pt semibold. No underlines or rules under headings.
 - **Space:** whitespace separates sections, not lines or boxes. Generous margins (20mm).
 - **Boxes:** a concept box is a thin grey rule on the left with no fill and no rounded corners.
 - **Tables:** horizontal hairlines only, header in semibold without a fill, no vertical borders.
-- **Diagrams:** diagram-design with a white paper, ink and muted greys, and the accent set to the ink
-  colour (`--accent: #1a1a1a`), so emphasis comes from stroke weight, not colour. No card background
-  around the figure. Captions in grey, 8.5pt.
+- **Diagrams:** `transcript-notes/assets/diagram-template.html`: white paper, ink and muted greys, emphasis from
+  stroke weight, not colour, drawn 640px wide so it prints 1:1. No card background around the figure.
 - **No decoration:** no emoji, icons, badges, drop shadows or gradients.
 
 ## Checks

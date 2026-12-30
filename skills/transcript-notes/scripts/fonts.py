@@ -1,4 +1,4 @@
-"""Static copies of the diagram-design fonts, embedded into the PDF page as data URLs.
+"""Static copies of the fonts of the note and its diagrams, embedded into the PDF page as data URLs.
 
 diagram-design SVGs import Geist, Geist Mono and Instrument Serif from Google Fonts, which serves them as
 *variable* fonts. Chromium writes variable fonts into a PDF as Type 3 fonts, and several PDF viewers draw
@@ -44,7 +44,7 @@ def _font_file(slug: str, subset: str, weight: int, style: str) -> Path | None:
 
 
 def font_face_css() -> str | None:
-    """@font-face rules for every diagram font, or None if any file is missing and cannot be fetched."""
+    """@font-face rules for every font, or None if any file is missing and cannot be fetched."""
     rules = []
     for family, slug, weights, styles in FAMILIES:
         for weight in weights:
@@ -52,8 +52,8 @@ def font_face_css() -> str | None:
                 for subset, unicode_range in SUBSETS.items():
                     path = _font_file(slug, subset, weight, style)
                     if path is None:
-                        print(f"Warning: could not get the static {family} font; diagram labels will use "
-                              "the variable web font, which some PDF viewers draw badly.", file=sys.stderr)
+                        print(f"Warning: could not get the static {family} font; the text will use "
+                              "a system font and diagrams the variable web font.", file=sys.stderr)
                         return None
                     data = base64.b64encode(path.read_bytes()).decode("ascii")
                     rules.append(f"@font-face {{ font-family: '{family}'; font-style: {style}; "

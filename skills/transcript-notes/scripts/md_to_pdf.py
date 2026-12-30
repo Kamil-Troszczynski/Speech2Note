@@ -59,38 +59,81 @@ MATH_INLINE = re.compile(r"(?<![\\$\w])\$(?=[^\s$])([^$\n]*?[^\s\\$])\$(?![\d$])
 QUOTE_PREFIX = re.compile(r"^[ \t]*>[ \t]?", re.MULTILINE)
 
 CSS = """
-/* Minimal, monochrome style (skills/minimal-notes): grey scale only, no fills, whitespace instead of rules. */
+/* Minimal, monochrome style (skills/minimal-notes): grey scale only, no fills, whitespace instead of rules.
+   One family for text, tables and diagrams. Vertical space comes in steps of 4pt. */
 @page { size: A4; margin: 20mm 20mm 22mm 20mm; }
-body { font-family: "Inter", "Segoe UI", "Helvetica Neue", Arial, "DejaVu Sans", sans-serif;
-       font-size: 10.5pt; line-height: 1.6; color: #1a1a1a; }
-h1 { font-size: 18pt; font-weight: 600; margin: 0 0 10pt; color: #1a1a1a; }
-h2 { font-size: 12.5pt; font-weight: 600; margin: 22pt 0 6pt; color: #1a1a1a; break-after: avoid; }
-h3 { font-size: 11pt; font-weight: 600; margin: 14pt 0 4pt; break-after: avoid; }
+body { font-family: "Geist", "Inter", "Segoe UI", "Helvetica Neue", Arial, "DejaVu Sans", sans-serif;
+       font-size: 10.5pt; line-height: 1.55; color: #1a1a1a; margin: 0; }
+h1 { font-size: 20pt; line-height: 1.25; font-weight: 600; margin: 0 0 12pt; text-wrap: balance; }
+h2 { font-size: 14pt; line-height: 1.3; font-weight: 600; margin: 24pt 0 8pt; break-after: avoid; }
+h3 { font-size: 11.5pt; line-height: 1.4; font-weight: 600; margin: 16pt 0 4pt; break-after: avoid; }
+p { margin: 0 0 8pt; }
+p:has(+ ul), p:has(+ ol), p:has(+ table), p:has(+ .math-display) { break-after: avoid; }  /* an intro stays with its list */
 p, li { orphans: 3; widows: 3; }
+ul, ol { margin: 0 0 8pt; padding-left: 16pt; }   /* markers line up with the text edge */
+li { margin: 0 0 3pt; padding-left: 2pt; }
+li > p { margin: 0 0 3pt; }
+li::marker { color: #6b6b6b; font-variant-numeric: tabular-nums; }
 strong { font-weight: 600; }
 a { color: #1a1a1a; text-decoration: none; }
-code { font-family: "JetBrains Mono", "DejaVu Sans Mono", Consolas, monospace; font-size: 9pt; color: #1a1a1a; }
-pre { border-left: 1px solid #e5e5e5; padding: 2pt 10pt; overflow-wrap: anywhere;
+code { font-family: "Geist Mono", "JetBrains Mono", "DejaVu Sans Mono", Consolas, monospace; font-size: 9.5pt; }
+pre { border-left: 1px solid #e5e5e5; padding: 2pt 12pt; margin: 0 0 8pt; overflow-wrap: anywhere;
       white-space: pre-wrap; break-inside: avoid; }
-table { border-collapse: collapse; width: 100%; margin: 8pt 0; font-size: 9.5pt; break-inside: avoid; }
-th { font-weight: 600; text-align: left; border-bottom: 1px solid #1a1a1a; }
-th, td { padding: 4pt 8pt 4pt 0; vertical-align: top; }
-td { border-bottom: 1px solid #e5e5e5; }
-blockquote { margin: 12pt 0; padding: 0 0 0 12pt; border-left: 1px solid #c8c8c8;
+table { border-collapse: collapse; width: 100%; margin: 8pt 0 12pt; font-size: 9.5pt; line-height: 1.45;
+        font-variant-numeric: tabular-nums; break-inside: avoid; }
+th { font-weight: 600; text-align: left; vertical-align: bottom; border-bottom: 1px solid #1a1a1a; }
+th, td { padding: 5pt 12pt 5pt 0; }
+th:last-child, td:last-child { padding-right: 0; }
+td { vertical-align: top; border-bottom: 1px solid #e5e5e5; }
+/* A table of 8 or more rows may continue on the next page, under a repeated header, never with 1 or 2 rows alone. */
+table:has(tbody tr:nth-child(8)) { break-inside: auto; }
+tr { break-inside: avoid; }
+tbody tr:nth-child(-n+2) { break-after: avoid; }
+tbody tr:nth-last-child(-n+2) { break-before: avoid; }
+table.short-labels td:first-child { white-space: nowrap; }
+blockquote { margin: 12pt 0; padding: 0 0 0 12pt; border-left: 1.5px solid #c8c8c8;
              break-inside: avoid; }  /* a box starts and ends on one page */
-blockquote p { margin: 4pt 0; }
+blockquote p { margin: 0 0 5pt; }
+blockquote > :last-child, blockquote > :last-child > li:last-child { margin-bottom: 0; }
+h1 + blockquote { font-size: 9.5pt; margin-top: 0; }                      /* the source box */
+h2 + blockquote, h2 + table, h3 + table { margin-top: 0; }
+h2:last-of-type ~ ol { font-size: 9.5pt; overflow-wrap: anywhere; }       /* the sources */
 blockquote.callout-warning, blockquote.callout-caution { border-left-color: #1a1a1a; }
 .math-display { text-align: center; margin: 8pt 0; overflow-x: auto; break-inside: avoid; }
 .math-error { color: #1a1a1a; text-decoration: underline wavy; font-family: monospace; }
 .mermaid { text-align: center; margin: 12pt 0; break-inside: avoid; }
 .mermaid svg { max-width: 100%; height: auto; }
-figure.diagram { margin: 14pt 0 16pt; break-inside: avoid; text-align: center; }
+figure.diagram { margin: 12pt 0 16pt; break-inside: avoid; text-align: center; }
 figure.diagram svg { display: block; width: 100%; max-width: 720px; height: auto; margin: 0 auto; }
 figure.diagram img { max-width: 100%; height: auto; }
-figure.diagram figcaption { font-size: 8.5pt; color: #6b6b6b; margin-top: 4pt; }
+figure.diagram figcaption { font-size: 9pt; color: #6b6b6b; margin-top: 6pt; }
 hr { border: none; border-top: 1px solid #e5e5e5; margin: 16pt 0; }
 input[type=checkbox] { margin-right: 4pt; }
 """
+
+
+# Runs in the page: details of typesetting that CSS cannot express.
+TYPOGRAPHY_JS = r"""() => {
+    const NB = '\u00a0';
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        if (node.parentElement.closest('svg, code, pre, .math, .math-display, .mermaid')) continue;
+        node.data = node.data
+            // a one-letter word stays with the next word
+            .replace(/(^|[\s(\u201e"])([aiouwzAIOUWZ]) (?=\S)/g, `$1$2${NB}`)
+            // 10 000, 5 tys., 15 dni: a number stays with its thousands and its unit
+            .replace(/(\d) (?=\d{3}(?!\d))/g, `$1${NB}`)
+            .replace(/(\d) (?=(?:zł|tys|mln|mld|min|godz|dni|osób|euro|r\.|%|€|[kMG]B|[kcm]?m|kg|m?s|h)(?![\p{L}\d]))/gu, `$1${NB}`)
+            .replace(/(tys\.|mln|mld) (?=zł|euro|osób)/g, `$1${NB}`)
+            .replace(/(^|[^\p{L}])(art\.|ust\.|pkt|nr|poz\.|str\.|lit\.|Fig\.|No\.) (?=\d)/gu, `$1$2${NB}`)
+            // a citation never starts a line
+            .replace(/ (?=\[\d+\])/g, NB);
+    }
+    for (const table of document.querySelectorAll('table')) {
+        const labels = [...table.querySelectorAll('tbody td:first-child')].map(c => c.textContent.trim().length);
+        if (labels.length && Math.max(...labels) <= 22) table.classList.add('short-labels');
+    }
+}"""
 
 
 def require_dependencies() -> None:
@@ -162,7 +205,7 @@ def to_html(markdown_text: str, title: str, base_dir: Path = Path(".")) -> tuple
     body = IMG_ONLY_PARAGRAPH.sub(r"\1", body)
     body = insert_math(body, formulas)
     body = insert_mermaid(body, diagrams)
-    body, fonts = use_static_diagram_fonts(body)
+    body, fonts = use_static_fonts(body)
     page = (f'<!doctype html><html><head><meta charset="utf-8"><title>{html.escape(title)}</title>'
             f"{fonts}<style>{CSS}</style></head><body>{body}</body></html>")
     return page, bool(diagrams), bool(formulas)
@@ -187,14 +230,12 @@ def insert_mermaid(body: str, diagrams: list[str]) -> str:
     return body
 
 
-def use_static_diagram_fonts(body: str) -> tuple[str, str]:
-    """Swap the diagrams' Google Fonts import for embedded static fonts; return (body, <style>).
+def use_static_fonts(body: str) -> tuple[str, str]:
+    """Embed the static fonts and drop the diagrams' Google Fonts import; return (body, <style>).
 
-    Static fonts embed as TrueType; Google's variable fonts would become Type 3 fonts in the PDF.
-    Without inlined diagrams, or when the fonts cannot be fetched, the body is returned unchanged.
+    The note's text uses the same fonts. Static fonts embed as TrueType; Google's variable fonts would
+    become Type 3 fonts in the PDF. When the fonts cannot be fetched, the body is returned unchanged.
     """
-    if '<figure class="diagram"><svg' not in body:
-        return body, ""
     faces = font_face_css()
     if not faces:
         return body, ""
@@ -298,6 +339,7 @@ def render_pdf(page_html: str, has_diagrams: bool, output: Path, has_math: bool 
         browser = playwright.chromium.launch()
         page = browser.new_page(viewport={"width": CONTENT_WIDTH_PX, "height": CONTENT_HEIGHT_PX})
         page.set_content(page_html, wait_until="load")
+        page.evaluate(TYPOGRAPHY_JS)
         # Diagram SVGs import their web fonts; wait for them (offline, the fallback fonts are used).
         page.evaluate("() => document.fonts.ready.then(() => true)")
         if has_math:
@@ -305,7 +347,7 @@ def render_pdf(page_html: str, has_diagrams: bool, output: Path, has_math: bool 
         if has_diagrams:
             draw_mermaid(page)
         fits = report_tall_boxes(page)
-        footer = ('<div style="font-size:8px;color:#6b6b6b;width:100%;text-align:center;">'
+        footer = ('<div style="font-size:9px;font-family:Arial,sans-serif;color:#6b6b6b;width:100%;text-align:center;">'
                   '<span class="pageNumber"></span> / <span class="totalPages"></span></div>')
         page.pdf(path=str(output), format="A4", print_background=True, display_header_footer=True,
                  header_template="<div></div>", footer_template=footer, prefer_css_page_size=True)

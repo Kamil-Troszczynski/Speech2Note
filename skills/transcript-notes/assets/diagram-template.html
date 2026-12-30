@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tytuł diagramu</title>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root { --paper: #ffffff; --ink: #1a1a1a; --muted: #6b6b6b; --sans: 'Geist', system-ui, sans-serif; }
+    body { padding: 2rem; background: var(--paper); color: var(--ink); font-family: var(--sans); }
+    svg { display: block; width: 640px; }
+    .mask { fill: var(--paper); }
+    .node { fill: var(--paper); stroke: var(--ink); stroke-width: 1; }
+    .node.focal { fill: #f5f5f5; stroke-width: 1.8; }
+    .node.quiet { stroke: #b0b0b0; }
+    .flow { fill: none; stroke: var(--muted); stroke-width: 1.2; }
+    .flow.hot { stroke: var(--ink); stroke-width: 1.6; }
+    .flow.dashed { stroke-dasharray: 5 4; }
+    .node-name { fill: var(--ink); font: 600 14px var(--sans); text-anchor: middle; }
+    .sublabel { fill: var(--muted); font: 400 12px var(--sans); text-anchor: middle; }
+    .arrow-label { fill: var(--muted); font: 500 11px var(--sans); letter-spacing: 0.04em; text-anchor: middle; }
+  </style>
+</head>
+<body>
+  <!-- Replace SLUG, the titles and the example shapes. Order inside the SVG: arrows, their labels, boxes. -->
+  <svg viewBox="0 0 640 184" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="SLUG-title SLUG-desc">
+    <title id="SLUG-title">Tytuł diagramu</title>
+    <desc id="SLUG-desc">Jedno zdanie o tym, co pokazuje diagram.</desc>
+    <defs>
+      <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#6b6b6b"/></marker>
+      <marker id="arrow-hot" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#1a1a1a"/></marker>
+    </defs>
+    <rect width="640" height="184" fill="#ffffff"/>
+
+    <path class="flow hot" d="M180 32 H235" marker-end="url(#arrow-hot)"/>
+    <path class="flow" d="M404 32 H459" marker-end="url(#arrow)"/>
+    <path class="flow dashed" d="M320 60 V123" marker-end="url(#arrow)"/>
+    <rect class="mask" x="328" y="82" width="64" height="16"/>
+    <text class="arrow-label" x="360" y="94">OPISUJE</text>
+
+    <rect class="mask" x="4" y="4" width="176" height="56" rx="6"/>
+    <rect class="node" x="4" y="4" width="176" height="56" rx="6"/>
+    <text class="node-name" x="92" y="28">Wejście</text>
+    <text class="sublabel" x="92" y="46">krótki opis</text>
+
+    <rect class="mask" x="236" y="4" width="168" height="56" rx="6"/>
+    <rect class="node focal" x="236" y="4" width="168" height="56" rx="6"/>
+    <text class="node-name" x="320" y="28">Główny element</text>
+    <text class="sublabel" x="320" y="46">krótki opis</text>
+
+    <rect class="mask" x="460" y="4" width="176" height="56" rx="6"/>
+    <rect class="node" x="460" y="4" width="176" height="56" rx="6"/>
+    <text class="node-name" x="548" y="28">Wynik</text>
+    <text class="sublabel" x="548" y="46">krótki opis</text>
+
+    <rect class="mask" x="236" y="124" width="168" height="56" rx="6"/>
+    <rect class="node quiet" x="236" y="124" width="168" height="56" rx="6"/>
+    <text class="node-name" x="320" y="148">Element poboczny</text>
+    <text class="sublabel" x="320" y="166">krótki opis</text>
+  </svg>
+</body>
+</html>

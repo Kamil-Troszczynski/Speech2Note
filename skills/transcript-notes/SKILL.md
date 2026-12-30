@@ -1,6 +1,6 @@
 ---
 name: transcript-notes
-description: Turn recordings and speech transcripts into verified study notes in Markdown and PDF. Transcribes audio or video from input/ with the speech2note CLI, organises the transcript by concept, verifies every explanation against web sources, writes in the transcript's language with LaTeX formulas, builds the study parts (plain-then-formal explanations, confusable pairs, self-test questions, cram sheet, gaps) with the study-notes-synthesizer skill, keeps the note minimal in content and design with the minimal-notes skill, draws diagrams with the diagram-design skill and edits the prose with the humanizer skill. Use whenever the user hands over a recording or a transcript ("transkrypcja") and wants notes, a summary, "notatki", a study sheet or lecture notes, or a cleaned-up version of a conversation, podcast, interview, lecture or meeting, even without saying "notes" (e.g. "zrób z tego coś czytelnego", "make sense of this recording").
+description: Turn recordings and speech transcripts into verified study notes in Markdown and PDF. Transcribes audio or video from input/ with the speech2note CLI, organises the transcript by concept, verifies every explanation against web sources, writes in the transcript's language with LaTeX formulas, builds the study parts (plain-then-formal explanations, confusable pairs, self-test questions, cram sheet, gaps), keeps the note minimal, draws a diagram where one helps and edits the prose to read plainly. Use whenever the user hands over a recording or a transcript ("transkrypcja") and wants notes, a summary, "notatki", a study sheet or lecture notes, or a cleaned-up version of a conversation, podcast, interview, lecture or meeting, even without saying "notes" (e.g. "zrób z tego coś czytelnego", "make sense of this recording").
 ---
 
 # Transcript → clean notes
@@ -83,13 +83,14 @@ checked against sources: every concept box and every other factual claim.
    transcription errors, and the one or two pieces of context that make a topic click (what problem it
    solves, how it compares).
 2. **Search and read.** Read the page itself, since search snippets are often wrong or outdated. Prefer
-   primary and authoritative sources: official documentation, standards, papers, university pages,
-   reputable encyclopaedias. A 30–60 minute conversation needs roughly 5–15 searches, spent on the concepts
-   that carry the note.
-   - **Two independent sources** where an error would change the note: numbers, dates, formulas and worked
-     examples, claims that contradict a speaker, facts about companies, products, people or prices, and
+   primary and authoritative sources: official documentation, the statute or standard, the paper, university
+   pages. Use Wikipedia only when none of these states the claim. One good page often covers several claims,
+   so look there first before opening another. A 30–60 minute conversation needs roughly 5–15 searches, spent on the concepts
+   that carry the note. Send independent searches and page reads together in one turn.
+   - **Two independent sources** where an error would change the note: numbers, dates, claims that contradict a speaker, facts about companies, products, people or prices, and
      anything the first source states ambiguously.
-   - **One authoritative source** for a standard textbook definition or mechanism that it states plainly.
+   - **One authoritative source** for a standard textbook definition, mechanism or formula that it states
+     plainly, and for a rule read in the statute or standard itself.
    - A further source whenever two disagree.
 3. **Compare claim by claim** in a table: claim, what the conversation said, source A, source B, verdict.
    Verdicts: **confirmed**; **corrected** (sources agree with each other, not with the draft or the
@@ -116,9 +117,23 @@ it was not verified online.
 
 ### 4. Write the notes
 
-Read `references/notes-template.md` and follow its structure. Read the **minimal-notes** skill
-(`skills/minimal-notes/`) and run its protocol: the smallest set of sections, boxes, tables and diagrams
-that covers the material. Its content budget wins over any other count here. Do not pad.
+Read `references/notes-template.md` and `references/prose-rules.md` before drafting. Follow the structure of
+the first and write by the second. Use the fewest elements that cover the
+material: for each need pick the smallest one that carries it (a sentence, a list, a table, a box, a diagram,
+in that order), and cut whatever repeats another element. Do not pad.
+
+| Element | Budget |
+|---|---|
+| Whole note | about 1,500 words for an hour of recording, at most 2,500. Rules the recording never touched stay out |
+| Topic sections | 4 to 8, fewer for a short recording, each opening with its point |
+| Concept boxes | at most 8, each 4 to 8 lines. With a table or a display formula up to 14 lines, never over 40% of a page |
+| Tables | only comparisons and lists of values, at most one per section |
+| Diagrams | 0 or 1 |
+| Gaps | at most 4 one-line bullets |
+| Self-test | at most 6 questions, one-line answers |
+| Cram sheet | at most 12 items |
+| Sources | at most 20. Choose them from the claim table before drafting, so nothing has to be trimmed later |
+| Glossary | only terms the note uses and never explains, otherwise none |
 
 - **A record, not a plan.** No "Next steps", "What to prepare", "Action items", "Recommendations" or "To do"
   sections, no checklists (`- [ ]`) and no advice to the reader ("prepare…", "make sure you…") anywhere,
@@ -131,36 +146,40 @@ that covers the material. Its content budget wins over any other count here. Do 
 - **By topic, not by time.** Merge everything said about a topic, wherever it came up.
 - **Questions become concept boxes** titled with the concept, not the question: a one-sentence answer, then
   the explanation, combining the conversation with research. A box holds only its bold heading and the
-  explanation: no "asked by … at 12:03", no who-asked, no timestamp.
-- **A box never crosses a page break** in the PDF, so a long one leaves a gap. Keep it to about 40% of an A4
-  page: at most 10–14 lines (minimal-notes aims for fewer) with one table *or* one display formula. Get there by cutting, not by moving content
-  out. Prefer inline formulas; diagrams go after the box, never inside.
+  explanation: no "asked by … at 12:03", no who-asked, no timestamp. With more than 8 questions, join the
+  related ones in one box or table and answer the simple ones in the section's text. None is dropped.
+- **A box never crosses a page break** in the PDF, so a long one leaves a gap. Stay in the budget by cutting,
+  not by moving content out. Prefer inline formulas; diagrams go after the box, never inside.
 - **Clean language.** No filler, no "Speaker 1 said that…", no timestamps in the body, no repetition. Short
   paragraphs, bullets for real lists, tables for comparisons. Bold only the few terms a reader must
   remember, at first appearance; never every list item. Replace misheard terms silently.
+- **A formula or a rule with numbers** gets one short worked example, in the box or right after it.
+- **An interview or a discussion:** the note explains the subject. What a person did or has experience with
+  takes a few lines in one section, without judging the answers.
 - **Math in LaTeX:** every formula, symbol and calculation, `$…$` inline or `$$…$$` on its own line (in a
   box: `> $$…$$` with an empty `>` line before and after), `\text{…}` for words. No plain-text formulas
   with `·`, `/` and `≈`.
-- **Diagrams sparingly:** zero or one per note, only where structure is hard to convey in prose (a process,
-  hierarchy, architecture, cause-and-effect chain, timeline), never for what a table already shows. Embed it
-  as `![<one-line caption>](<note-name>-diagrams/<slug>.svg)` on its own line right after what it
-  illustrates; the alt text becomes the caption.
+- **A diagram** only where structure is hard to convey in prose (a process, hierarchy, architecture,
+  cause-and-effect chain), never for what a table already shows. Embed it as
+  `![<one-line caption>](<note-name>-diagrams/<slug>.svg)` on its own line right after what it illustrates.
 - **Sources** at the end, numbered, cited inline as [1], [2]: only the most reliable source for each claim
-  the note uses, each cited at least once. Leave out sources that were read but not relied on.
+  the note uses, each cited at least once. Leave out sources that were read but not relied on. The numbers need not follow the
+  order of appearance, so never renumber.
 - **The recording is a source too** wherever the note uses a speaker's explanation. Name it by event and
   topic, never with a timestamp: `Recording: <name of the course, lecture, interview or meeting>,
   explanation of <topic>`. One entry per topic, or one entry naming the topics.
 
-### 4a. Study parts (study-notes-synthesizer)
+### 4a. Study parts
 
-Read the **study-notes-synthesizer** skill (`skills/study-notes-synthesizer/`) and apply it with these
-settings, without stopping to ask:
+The note is also a study guide. These rules hold everything needed from the study-notes-synthesizer skill, so
+do not read it, and do not stop to ask:
 
 - **Inputs:** the transcript is the material. Do not ask for the course, exam format or weak spots; use what
   the user or the recording says. If the user named weak spots, the note starts with them.
 - **Order:** by concept dependency (what a concept builds on comes first).
 - **Plain first, then formal:** each box opens in plain language, then gives the cited formal definition in a
-  paragraph starting with the translated word "Formally:" ("Formalnie:"). No labels like "Plainly:" or
+  paragraph starting with the translated word "Formally:" ("Formalnie:"). Leave the formal paragraph out when it
+  would only repeat the plain one. No labels like "Plainly:" or
   "Builds on:"; say what a concept builds on in a sentence when it helps.
 - **Confusable pairs:** one box or table that contrasts them point by point.
 - **Gaps** ("Luki w materiale"): right after the source box, at most 4 one-line bullets: topics the recording
@@ -174,65 +193,28 @@ settings, without stopping to ask:
   deadlines, who is responsible for what). It replaces "Key takeaways".
 - **Form:** no emoji, no checklists.
 
-### 4b. Diagrams (diagram-design)
+### 4b. Diagrams
 
-Invoke the **diagram-design** skill (or read its `SKILL.md`, in `skills/diagram-design/` or
-wherever the user's skills live) and follow its workflow with
-these settings, without stopping to ask:
+Skip this step, and its reading, when the note needs no diagram. Otherwise read
+`references/diagram-rules.md`, which holds what a note needs from the diagram-design skill.
 
-- **Style:** the monochrome skin from minimal-notes (white paper, ink `#1a1a1a`, greys `#6b6b6b`, accent set
-  to the ink colour, emphasis by stroke weight), unless the user asked for a brand. No caption inside the
-  diagram.
-- **Type:** pick from its visual-type guide (§3) and load that type's reference before drawing. A causal
-  graph is a Flowchart with orthogonal elbows.
-- **Size:** `fit` with a viewBox **720px wide**, height as needed on the 4px grid (it prints near 1:1).
-  `node-name` 13px, `sublabel` 10px.
-- **Labels** in the note's language; arrow labels all caps, at most 14 characters.
-- **Budget:** at most 9 nodes, 12 arrows, accent on 2 elements. Above it, split the idea or use a table.
-- **Formulas** are LaTeX: an ordinary `<text>` with `data-tex`, whose text is the plain fallback and whose
-  position and size place the formula. Use font-size 12 for formula sublabels:
+1. Copy `assets/diagram-template.html` to `<note-name>-diagrams/<slug>.html` in the folder of the note,
+   normally `output/` (short kebab-case slug), and draw in it. Labels are in the note's language. Keep the file
+   afterwards: it is the editable original.
+2. Run `s2n.py diagrams` on it. It typesets formulas, checks labels and geometry, renders a preview and exports
+   the `.svg` only when there are no problems. Fix `problems` and re-run until `ok` is true: widen the box or
+   shorten the label, never shrink the font.
+3. Open the `preview` PNG and fix what the last section of the rules lists. At most two rounds.
 
-  ```html
-  <text class="sublabel" x="316" y="82" font-size="12" data-tex-color="#6b6b6b"
-        data-tex="r_i = y_i - F_{m-1}(x_i)">r = y - F(x)</text>
-  ```
+If the diagram cannot be drawn, use a Mermaid block (see the template, "Mermaid fallback") and say so in the
+report.
 
-Then, for the note's diagrams:
+### 4c. Edit the prose (mandatory)
 
-1. Write each as self-contained HTML from diagram-design's `assets/template.html`:
-   `<note-name>-diagrams/<slug>.html` in the folder of the note, normally `output/` (short kebab-case slug, also used in the `<title>`/`<desc>` ids).
-   Keep it afterwards: it is the editable original.
-2. Run `s2n.py diagrams` on all of them. It typesets formulas, checks labels and geometry, renders a preview
-   and exports the `.svg` only when there are no problems. It can be re-run after edits.
-3. Fix `problems` and re-run until `ok` is true. A label must stay 6px from the sides of its node, 3px from
-   its top and bottom, and inside its diamond, label mask and the viewBox. Widen the box or shorten the
-   label, never shrink the font. Pills (rx ≥ 16) lose rx/2 of width at each end, a formula is usually wider
-   than its fallback, and a type tag needs 16px of height for 8px text.
-4. Open the `preview` PNG and fix any defect from diagram-design's §10 (clipped text, labels away from their
-   connector, crossings, uneven gaps). At most two rounds, each followed by step 2.
-
-If diagram-design or its dependencies are unavailable, use a Mermaid block (see the template, "Mermaid
-fallback") and say so in the report.
-
-### 4c. Edit the prose (humanizer, mandatory)
-
-Run the **humanizer** skill on the finished Markdown every time; writing "in its style" while drafting does
-not replace it. Invoke it (or read `skills/humanizer/SKILL.md`) in **file mode**, and write only its final
-text back to the file. Settings:
-
-- **Voice:** neutral and plain, no added opinions or reactions.
-- **Plain language first:** apply its section G (§27 to §31) to every paragraph, box and table cell. The
-  answer first, a verb instead of a noun phrase ("sprawdza", not "dokonuje weryfikacji"), common words
-  instead of urzędowy styl ("że", not "iż"), one idea per sentence, no sentence over 30 words. Facts are
-  stated, not framed: no "warto zauważyć", "należy podkreślić", "wykładowczyni zwraca uwagę, że". Name the
-  speaker only for their own practice or opinion. Legal and technical terms stay; explain a hard one once.
-- **Facts are frozen:** every fact, name, number, formula, date, citation and link survives. Check the edited
-  text against the original before writing it.
-- **Structure stays:** headings, source box, `> [!NOTE]` boxes with their bold title, tables, the glossary's
-  bold terms, sources, image lines. Code, LaTeX, paths, link targets and diagram files are unchanged.
-- **Punctuation:** no semicolons and no em, en, double or spaced hyphens as dashes. Split the sentence, or
-  use a comma, colon, period or parentheses.
-- **Language:** the patterns apply to any language; edit Polish notes for the Polish equivalents.
+With the draft saved, read the whole file from disk once, check it against `references/prose-rules.md` and fix
+every hit, in as few edits as possible. Checking from memory does not count: a draft always keeps some of these
+habits. In the same reading check that every number and citation matches the claim table. The rules are the part of the humanizer skill that applies to
+notes. Read the full `skills/humanizer/SKILL.md` only when the user asks for it.
 
 ### 5. Save as Markdown and PDF
 
@@ -240,13 +222,14 @@ Save the note as `output/<transcript-name>-notes.md`, unless the user asked for 
 overwrite an existing note silently: use `-notes-2.md` or ask. Both formats are always delivered, and the PDF
 is always rendered from that file, never written separately.
 
-1. Run `s2n.py note` on it. With `"stage": "prose"` it lists semicolons, dashes and sentences over 30 words
-   by line, and makes no PDF until they are fixed. Split a long sentence or turn its conditions into a short
+1. Run `s2n.py note` on it. With `"stage": "prose"` it lists semicolons, dashes, sentences over 30 words and
+   citations that do not match the sources list, by line, and makes no PDF until they are fixed. Split a long sentence or turn its conditions into a short
    list, without dropping any. After that it renders the PDF.
 2. Fix `problems` and re-run until `ok` is true. A box that "takes N% of a page" is over the 40% budget and
    one that "will be cut" is taller than a page: condense both. A "LaTeX error" is a broken formula,
    and a missing image is a wrong path or a diagram that was not exported.
-3. Look at the PDF: diagrams and formulas rendered and readable, monochrome, no large gaps.
+3. Look at the pages in `preview` (or at the PDF when there is none): diagrams and formulas readable, tables
+   even, nothing cut, no large gaps.
 
 If the PDF cannot be produced, deliver the Markdown, say why, and give the command to make it later.
 
@@ -259,13 +242,13 @@ what you could not verify. None of this goes in the note.
 
 ## Before you finish
 
-The script checks punctuation, sentence length (not in tables), box size and diagram labels. Check the rest
+The script checks punctuation, sentence length (not in tables), citation numbers, box size and diagram labels. Check the rest
 yourself:
 
-- Every genuine question is answered in a concept box, and someone who missed the conversation would
+- Every genuine question is answered (in a box, a table or the text), and someone who missed the conversation would
   understand every section.
 - The whole note is in the transcript's language, and nothing in it repeats another element.
 - Every claim was verified (step 3) and cited, and every listed source is used.
 - The study parts are all there (step 4a), and there is no to-do content, timestamp, speaker narration or
   correction remark.
-- Humanizer ran on the finished file and no fact, number or citation was lost.
+- The prose pass (step 4c) was done on the finished file and no fact, number or citation was lost.

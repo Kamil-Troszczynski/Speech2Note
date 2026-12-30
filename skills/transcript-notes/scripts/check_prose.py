@@ -4,6 +4,7 @@
 Flags, outside code, LaTeX and link targets:
 * semicolons (;)
 * em and en dashes (— –), and double hyphens or a spaced hyphen used as a dash (" -- ", " - ")
+* citations [n] without an entry in the sources, and sources that are never cited
 * sentences longer than --max-words words (default 30), the clearest sign of a note written the long
   way round (humanizer §28). Headings, tables, image lines and the last section (the sources list) are skipped.
 
@@ -79,6 +80,27 @@ def check(text: str, max_words: int = MAX_WORDS) -> list[tuple[int, str, str]]:
     return hits
 
 
+CITATION = re.compile(r"\[(\d+)\](?!\()")
+SOURCE = re.compile(r"^(\d+)\. ")
+
+
+def check_citations(text: str) -> list[tuple[int, str, str]]:
+    """Cited numbers missing from the sources (the last section, a numbered list) and sources never cited."""
+    for pattern in (FENCE, DISPLAY_MATH, INLINE_MATH, CODE_SPAN):
+        text = pattern.sub(blank, text)
+    lines = text.splitlines()
+    start = max((i for i, line in enumerate(lines, 1) if line.startswith("## ")), default=len(lines))
+    sources = {int(m.group(1)): i for i, line in enumerate(lines, 1) if i > start and (m := SOURCE.match(line))}
+    cited: dict[int, int] = {}
+    for number, line in enumerate(lines[:start], 1):
+        for match in CITATION.finditer(line):
+            cited.setdefault(int(match.group(1)), number)
+    if not cited:
+        return []
+    hits = [(line, "citation without a source", f"[{n}]") for n, line in cited.items() if n not in sources]
+    return hits + [(line, "source never cited", f"[{n}]") for n, line in sources.items() if n not in cited]
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Flag semicolons, dashes and overlong sentences in a note's prose.")
     parser.add_argument("files", nargs="+", type=Path)
@@ -87,7 +109,8 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     failed = False
     for path in args.files:
-        hits = check(path.read_text(encoding="utf-8"), args.max_words)
+        text = path.read_text(encoding="utf-8")
+        hits = check(text, args.max_words) + check_citations(text)
         if not hits:
             print(f"OK {path}")
             continue

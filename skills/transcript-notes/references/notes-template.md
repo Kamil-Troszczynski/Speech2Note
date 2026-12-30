@@ -12,7 +12,7 @@ decisions were made → no "Decisions"). Never add a to-do section ("What to pre
 > **In one sentence:** <what this conversation was about and its main takeaway>
 
 ## Gaps in the material
-- At most 4 one-line bullets (minimal-notes budget). Topics the recording announced or left for later and did not cover enough to study from, and passages
+- At most 4 one-line bullets. Topics the recording announced or left for later and did not cover enough to study from, and passages
   the transcript lost. Facts about the recording, no advice. Drop the section only if there are no gaps.
 
 ## <Topic 1>
@@ -78,11 +78,10 @@ made or which transcription errors were corrected. Those go in the report to the
 - Two concepts a reader could confuse share one box or one table that contrasts them point by point.
 - Inside the box: only the bold heading, then a one-sentence answer, the explanation (prose or bullets)
   and an example if it helps. No "asked by … at …" line, no timestamp, no "In short:" label.
-- A box must fit on one PDF page, and should take at most about 40% of one (10–14 lines, one table or
-  one display formula). Condense instead of splitting it; diagrams go after the box.
+- A box takes 4 to 8 lines, with one table or one display formula up to 14. Condense instead of splitting it.
+  Diagrams go after the box.
 - If several questions were about the same thing, make one box that answers all of them.
-- If the conversation never answered the question, answer it from research and say so ("not answered in
-  the conversation").
+- If the conversation never answered the question, answer it from research like any other, without a remark.
 - `> [!NOTE]` callouts render as boxes on GitHub and Obsidian and as plain quotes elsewhere, so they
   degrade gracefully. Put `[!NOTE]` alone on the first line.
 - Inside any `>` block, separate lines with an empty `>` line: Markdown joins consecutive lines into one
@@ -90,8 +89,8 @@ made or which transcription errors were corrected. Those go in the report to the
 
 ## Mermaid fallback
 
-Diagrams are normally drawn with the diagram-design skill and embedded as SVG (see SKILL.md, step 4b).
-Use a Mermaid code block only when that skill or its dependencies are unavailable:
+Diagrams are normally drawn from the template and embedded as SVG (see SKILL.md, step 4b).
+Use a Mermaid code block only when that is not possible:
 
 ````
 ```mermaid

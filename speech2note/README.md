@@ -283,5 +283,5 @@ then export the `.svg` with `python3 scripts/export_svg.py <file>` from `skills/
 
 The note scripts in `skills/transcript-notes/scripts/` are separate from the package. `s2n.py` is the entry
 point Claude runs: it calls the others in order and prints JSON. `md_to_pdf.py` renders a note,
-`diagram_math.py` and `check_diagram_text.py` prepare and check diagrams, `check_prose.py` checks punctuation, and
+`diagram_math.py` and `check_diagram_text.py` prepare and check diagrams, `check_prose.py` checks punctuation and citations, and
 `assets_cache.py`, `mathjax.py` and `fonts.py` hold what they share.

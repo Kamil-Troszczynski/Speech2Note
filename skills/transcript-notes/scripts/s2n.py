@@ -25,6 +25,7 @@ import io
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -312,7 +313,8 @@ def cmd_note(args: argparse.Namespace) -> dict:
     import md_to_pdf
 
     note = existing_files([args.file])[0]
-    hits = check_prose.check(note.read_text(encoding="utf-8"))
+    text = note.read_text(encoding="utf-8")
+    hits = check_prose.check(text) + check_prose.check_citations(text)
     if hits:    # both formats must carry the edited text, so there is no PDF until the prose is clean
         return {"ok": False, "stage": "prose", "pdf": None,
                 "problems": [{"line": line, "issue": issue, "text": text} for line, issue, text in hits]}
@@ -328,7 +330,20 @@ def cmd_note(args: argparse.Namespace) -> dict:
     report = {"ok": code == 0 and not problems, "stage": "pdf", "pdf": str(pdf), "problems": problems}
     if warnings:
         report["warnings"] = warnings
+    preview = pdf_preview(pdf)
+    if preview:
+        report["preview"] = preview
     return report
+
+
+def pdf_preview(pdf: Path) -> list[str]:
+    """One PNG per page to look at, when poppler's pdftoppm is installed; otherwise none."""
+    tool = shutil.which("pdftoppm")
+    if not tool or not pdf.is_file():
+        return []
+    folder = Path(tempfile.mkdtemp(prefix="s2n-pages-"))
+    subprocess.run([tool, "-r", "80", "-png", str(pdf), str(folder / "page")], stderr=subprocess.DEVNULL)
+    return [str(page) for page in sorted(folder.glob("*.png"))]
 
 
 def build_parser() -> argparse.ArgumentParser:
