@@ -10,15 +10,7 @@ from typing import Callable, Mapping, Optional, Sequence
 
 from speech2note import __version__
 from speech2note.batch import BatchReport, BatchTranscriber
-from speech2note.config import (
-    DEFAULT_MODEL,
-    DEFAULT_OUTPUT_DIR,
-    DEFAULT_RECORDING_MODEL,
-    DEVICES,
-    BatchConfig,
-    EngineConfig,
-    LiveConfig,
-)
+from speech2note.config import DEFAULT_OUTPUT_DIR, DEVICES, BatchConfig, EngineConfig, LiveConfig
 from speech2note.diarization import DiarizerFactory, SherpaDiarizer, require_speaker_support
 from speech2note.engine import TranscriberFactory, WhisperTranscriber
 from speech2note.exceptions import ConfigError, InputError, Speech2NoteError
@@ -94,10 +86,9 @@ def _add_engine_options(parser: argparse.ArgumentParser) -> None:
 
 
 def _add_model_and_device_options(parser: argparse.ArgumentParser) -> None:
-    parser.add_argument("--model",
+    parser.add_argument("--model", default=EngineConfig.model_size,
                         help="model size or local model directory "
-                             f"(default: {DEFAULT_RECORDING_MODEL} for recordings, {DEFAULT_MODEL} for live "
-                             "and mixed languages; downloaded on first use)")
+                             f"(default: {EngineConfig.model_size}; other sizes download on first use)")
     parser.add_argument("--device", choices=DEVICES, default="auto", help="compute device (default: auto)")
 
 
@@ -116,17 +107,9 @@ def configure_logging(verbose: bool) -> None:
     logging.getLogger("speech2note").setLevel(logging.DEBUG if verbose else logging.INFO)
 
 
-def _model(args: argparse.Namespace) -> str:
-    """The requested model, else the default for this kind of run."""
-    if args.model is not None:
-        return str(args.model)
-    mixed = getattr(args, "multilingual", False) or getattr(args, "languages", "")
-    return DEFAULT_MODEL if args.command == "live" or mixed else DEFAULT_RECORDING_MODEL
-
-
 def _engine_config(args: argparse.Namespace) -> EngineConfig:
     return EngineConfig(
-        model_size=_model(args),
+        model_size=args.model,
         device=args.device,
         compute_type=args.compute_type,
         language=args.language,
@@ -218,8 +201,8 @@ def run_live(args: argparse.Namespace) -> int:
 
 def run_info(args: argparse.Namespace) -> int:
     """Handle ``speech2note info``."""
-    EngineConfig(model_size=_model(args), device=args.device)  # validates the arguments
-    summary = summarize_system(detect_hardware(), _model(args), args.device)
+    EngineConfig(model_size=args.model, device=args.device)  # validates the arguments
+    summary = summarize_system(detect_hardware(), args.model, args.device)
     rows = summary.rows()
     width = max(len(label) for label, _ in rows) + 2
     for label, value in rows:

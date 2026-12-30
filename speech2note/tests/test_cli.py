@@ -251,14 +251,3 @@ def test_json_usage_error_is_json(tmp_path, capsys):
     assert cli.main(["transcribe", str(tmp_path / "missing.wav"), "--json"]) == EXIT_USAGE
 
     assert "Path does not exist" in json.loads(capsys.readouterr().out)["error"]
-
-
-@pytest.mark.parametrize("command, model", [
-    (["transcribe", "a.wav"], "turbo"),
-    (["transcribe", "a.wav", "--languages", "en,pl"], "small"),
-    (["transcribe", "a.wav", "--multilingual"], "small"),
-    (["transcribe", "a.wav", "--multilingual", "--model", "medium"], "medium"),
-    (["live"], "small"),
-])
-def test_default_model_depends_on_the_kind_of_run(command, model):
-    assert cli._engine_config(cli.build_parser().parse_args(command)).model_size == model

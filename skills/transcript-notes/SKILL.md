@@ -41,10 +41,13 @@ Outside this project (no such folders), save the note next to the transcript.
 
 Run `transcribe` before anything else. Add `--speakers` for conversations, interviews and meetings, and
 `--languages en,pl` when the user says the recording mixes languages; otherwise the language is detected.
-The default model needs roughly a quarter of the recording's length on a 6-core CPU. Add `--model small`
-only when the user wants it faster: it takes half the time and mishears more words. Run it in the
-background and wait for it to finish rather than polling. Tell the user the transcript's path, then read the
-`read` file from the same JSON (step 1).
+Run it in the background and wait for it to finish rather than polling. Tell the user the transcript's path,
+then read the `read` file from the same JSON (step 1).
+
+The model is `small`, which needs roughly a tenth of the recording's length on a 6-core CPU. Add
+`--model turbo` **only when the user asks for it** ("użyj turbo", "dokładniejszy model"), never on your own:
+it mishears fewer words but takes twice as long, and four times as long with `--languages`. Misheard words
+are otherwise fixed from context and research (steps 2 and 3).
 
 ### 1. Read the transcript(s)
 
