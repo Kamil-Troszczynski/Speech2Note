@@ -44,7 +44,8 @@ Run `transcribe` before anything else. Add `--speakers` for conversations, inter
 Run it in the background and wait for it to finish rather than polling. Tell the user the transcript's path,
 then read the `read` file from the same JSON (step 1).
 
-The model is `small`, which needs roughly a tenth of the recording's length on a 6-core CPU. Add
+The model is `small`, which needs roughly a tenth of the recording's length on a 6-core CPU, and
+clearly more with `--speakers`. Add
 `--model turbo` **only when the user asks for it** ("użyj turbo", "dokładniejszy model"), never on your own:
 it mishears fewer words but takes twice as long, and four times as long with `--languages`. Misheard words
 are otherwise fixed from context and research (steps 2 and 3).
@@ -124,7 +125,7 @@ in that order), and cut whatever repeats another element. Do not pad.
 
 | Element | Budget |
 |---|---|
-| Whole note | about 1,500 words for an hour of recording, at most 2,500. Rules the recording never touched stay out |
+| Whole note | at most 2,500 words without the sources, less for a short recording. Rules the recording never touched stay out |
 | Topic sections | 4 to 8, fewer for a short recording, each opening with its point |
 | Concept boxes | at most 8, each 4 to 8 lines. With a table or a display formula up to 14 lines, never over 40% of a page |
 | Tables | only comparisons and lists of values, at most one per section, not counting a table inside a box |

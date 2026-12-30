@@ -30,7 +30,7 @@ Run this before writing the note and once more on the finished draft.
 |---|---|
 | Summary at the top | the source box with "In one sentence" only, no separate key-takeaways list |
 | Gaps in the material | at most 4 one-line bullets, or no section when there are none |
-| Whole note | about 1,500 words for an hour of recording, at most 2,500 |
+| Whole note | at most 2,500 words without the sources, less for a short recording |
 | Topic sections | 4 to 8, each opening with its point |
 | Concept boxes | one per real question or hard concept, at most 8 (join related questions), each 4 to 8 lines, with a table or display formula up to 14 |
 | Tables | only for comparisons and lists of values, at most one per section, not counting a table inside a box |
