@@ -37,10 +37,20 @@ class HardwareInfo:
     ram_available_mb: int
     cuda_devices: int = 0
     gpu_free_mb: Optional[int] = None
+    physical_cores: Optional[int] = None
 
     @property
     def has_cuda(self) -> bool:
         return self.cuda_devices > 0
+
+    @property
+    def compute_threads(self) -> int:
+        """Threads worth using for inference: one per physical core.
+
+        Whisper keeps a core's arithmetic units busy, so a second (hyper-threaded) thread on it only
+        competes for them: 12 threads on 6 cores took twice as long as 6, with the same text.
+        """
+        return min(self.physical_cores or self.cpu_cores, self.cpu_cores)
 
 
 class WorkerPlan(NamedTuple):
@@ -66,6 +76,16 @@ def detect_cuda_devices() -> int:
         return int(ctranslate2.get_cuda_device_count())
     except Exception:  # missing package, driver problems, unsupported build
         return 0
+
+
+def detect_physical_cores() -> Optional[int]:
+    """Return the number of physical CPU cores or None if it cannot be determined."""
+    try:
+        import psutil
+
+        return psutil.cpu_count(logical=False)
+    except ImportError:
+        return None
 
 
 def detect_ram_available_mb() -> int:
@@ -106,6 +126,7 @@ def detect_hardware() -> HardwareInfo:
         ram_available_mb=detect_ram_available_mb(),
         cuda_devices=cuda_devices,
         gpu_free_mb=detect_gpu_free_mb() if cuda_devices else None,
+        physical_cores=detect_physical_cores(),
     )
 
 
@@ -136,7 +157,7 @@ def plan_workers(
             logger.warning(
                 "Number of workers (%d) exceeds the number of CPU cores (%d).", requested, hw.cpu_cores
             )
-    return WorkerPlan(workers, max(1, hw.cpu_cores // workers))
+    return WorkerPlan(workers, max(1, hw.compute_threads // workers))
 
 
 def _auto_workers(n_files: int, hw: HardwareInfo, model_size: str, device: str) -> int:

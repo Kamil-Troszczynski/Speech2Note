@@ -110,6 +110,15 @@ def check(path: Path, browser, block_fonts: bool) -> list[tuple[str, str]]:
     return [tuple(p) for p in problems]
 
 
+def find_problems(path: Path, browser) -> list[str]:
+    """Measure ``path`` with its web fonts and with fallback fonts; one line per label that does not fit."""
+    found: dict[tuple[str, str], list[str]] = {}
+    for mode, block in (("web fonts", False), ("fallback fonts", True)):
+        for problem in check(path, browser, block):
+            found.setdefault(problem, []).append(mode)
+    return [f"'{label}' {issue} ({', '.join(modes)})" for (label, issue), modes in found.items()]
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Check that diagram labels fit their boxes.")
     parser.add_argument("files", nargs="+", type=Path)
@@ -122,16 +131,13 @@ def main(argv: list[str] | None = None) -> int:
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch()
         for path in args.files:
-            found: dict[tuple[str, str], list[str]] = {}
-            for mode, block in (("web fonts", False), ("fallback fonts", True)):
-                for problem in check(path, browser, block):
-                    found.setdefault(problem, []).append(mode)
-            if not found:
+            problems = find_problems(path, browser)
+            if not problems:
                 print(f"OK {path}")
                 continue
             failed = True
-            for (label, issue), modes in found.items():
-                print(f"FAIL {path.name}: '{label}' {issue} ({', '.join(modes)})")
+            for problem in problems:
+                print(f"FAIL {path.name}: {problem}")
         browser.close()
     return 1 if failed else 0
 

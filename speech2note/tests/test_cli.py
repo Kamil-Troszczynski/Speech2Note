@@ -1,6 +1,7 @@
 """Command-line behaviour: exit codes, messages and end-to-end runs (cli.py)."""
 from __future__ import annotations
 
+import json
 from pathlib import Path
 from typing import Any, List
 
@@ -235,3 +236,18 @@ def test_speech2note_errors_from_handlers_map_to_exit_codes(monkeypatch, capsys)
 
     assert cli.main(["info"]) == EXIT_FAILED
     assert "something went wrong" in capsys.readouterr().out
+
+
+def test_json_report_is_the_only_output_and_lists_every_file(media_dir, tmp_path, fake_whisper, cpu_machine, capsys):
+    code = cli.main(["transcribe", str(media_dir), "-o", str(tmp_path / "out"), "--json"])
+
+    files = {Path(f["input"]).name: f for f in json.loads(capsys.readouterr().out)["files"]}
+    assert code == EXIT_FAILED
+    assert Path(files["a.wav"]["output"]).is_file() and files["a.wav"]["error"] is None
+    assert files["silent.mp4"]["output"] is None and files["silent.mp4"]["error"]
+
+
+def test_json_usage_error_is_json(tmp_path, capsys):
+    assert cli.main(["transcribe", str(tmp_path / "missing.wav"), "--json"]) == EXIT_USAGE
+
+    assert "Path does not exist" in json.loads(capsys.readouterr().out)["error"]

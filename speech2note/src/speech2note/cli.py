@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import logging
 from pathlib import Path
 from typing import Callable, Mapping, Optional, Sequence
@@ -56,6 +57,8 @@ def _add_transcribe_command(commands: "argparse._SubParsersAction[argparse.Argum
                              "(restricts detection; implies --multilingual)")
     parser.add_argument("--speakers", action="store_true",
                         help="identify speakers and write the transcript as a dialogue")
+    parser.add_argument("--json", action="store_true",
+                        help="print the result as one JSON object instead of text (for scripts)")
     _add_engine_options(parser)
 
 
@@ -130,12 +133,16 @@ def run_transcribe(args: argparse.Namespace) -> int:
     diarizer_factory = _diarizer_factory() if batch.speakers else None
     plan = plan_batch(engine, batch.workers, len(files), detect_hardware())
     resolved = plan.engine
-    print(f"Files: {len(files)}, workers: {plan.workers}, device: {resolved.device} "
-          f"({resolved.compute_type}), model: {resolved.model_size}")
+    if not args.json:
+        print(f"Files: {len(files)}, workers: {plan.workers}, device: {resolved.device} "
+              f"({resolved.compute_type}), model: {resolved.model_size}")
     runner = BatchTranscriber(_factory(resolved), batch, plan.workers, resolved.model_size,
                               diarizer_factory=diarizer_factory)
     report = runner.run(list(files))
-    _print_summary(report)
+    if args.json:
+        _print_json_report(report)
+    else:
+        _print_summary(report)
     return EXIT_FAILED_FILES if report.failures else EXIT_OK
 
 
@@ -159,6 +166,19 @@ def _print_summary(report: BatchReport) -> None:
         else:
             print(f"  FAILED {result.path.name}: {result.error}")
     print(f"Total: {len(report.successes)} OK, {len(report.failures)} failed.")
+
+
+def _print_json_report(report: BatchReport) -> None:
+    files = [
+        {
+            "input": str(result.path),
+            "output": str(result.output_path) if result.output_path else None,
+            "error": result.error,
+            "seconds": round(result.elapsed, 1),
+        }
+        for result in report.results
+    ]
+    print(json.dumps({"files": files}, ensure_ascii=False))
 
 
 def run_live(args: argparse.Namespace) -> int:
@@ -205,15 +225,18 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     try:
         return handler(args)
     except (ConfigError, InputError) as exc:
-        return _report_error(exc, args.verbose, EXIT_USAGE)
+        return _report_error(exc, args, EXIT_USAGE)
     except Speech2NoteError as exc:
-        return _report_error(exc, args.verbose, EXIT_FAILED_FILES)
+        return _report_error(exc, args, EXIT_FAILED_FILES)
     except KeyboardInterrupt:
         print("\nInterrupted.")
         return EXIT_INTERRUPTED
 
 
-def _report_error(exc: Speech2NoteError, verbose: bool, code: int) -> int:
-    logging.getLogger(__name__).debug("Error details", exc_info=verbose)
-    print(f"Error: {exc}")
+def _report_error(exc: Speech2NoteError, args: argparse.Namespace, code: int) -> int:
+    logging.getLogger(__name__).debug("Error details", exc_info=args.verbose)
+    if getattr(args, "json", False):
+        print(json.dumps({"error": str(exc)}, ensure_ascii=False))
+    else:
+        print(f"Error: {exc}")
     return code

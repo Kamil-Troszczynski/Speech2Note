@@ -174,3 +174,15 @@ def test_ram_detection_falls_back_without_psutil(monkeypatch):
 def test_non_positive_requested_workers_raise_config_error(requested):
     with pytest.raises(ConfigError):
         plan_workers(requested, 5, CPU_ONLY, "small")
+
+
+@pytest.mark.parametrize("physical, n_files, workers, threads", [
+    (6, 1, 1, 6),       # hyper-threading: one thread per physical core
+    (6, 3, 3, 2),       # shared between workers
+    (None, 1, 1, 12),   # unknown: all logical cores
+    (16, 1, 1, 12),     # never more than the logical cores available
+])
+def test_threads_follow_physical_cores(physical, n_files, workers, threads):
+    hw = HardwareInfo(cpu_cores=12, ram_available_mb=32000, physical_cores=physical)
+
+    assert plan_workers(None, n_files, hw, "small") == (workers, threads)

@@ -72,6 +72,7 @@ speech2note info
 | `--languages en,pl` | transcribe | languages that occur in a recording, restricts detection to them and implies `--multilingual` |
 | `--speakers` | transcribe | identify speakers (their number is detected automatically) and write a dialogue (needs the `[speakers]` extra) |
 | `--overwrite` | transcribe, live | overwrite existing `.md` files instead of adding `_1`, `_2`, ... |
+| `--json` | transcribe | print the result as one JSON object instead of text, for scripts |
 | `-o`, `--output` | live | output file |
 | `--max-chunk-seconds` | live | force a cut after this much continuous speech (default 30) |
 | `-v`, `--verbose` | all | debug logs and tracebacks |
@@ -280,6 +281,7 @@ Where to extend:
 The architecture diagram in the main README lives in `../assets/`: edit `architecture.html` when the flow changes,
 then export the `.svg` with `python3 scripts/export_svg.py <file>` from `skills/diagram-design/`.
 
-The note scripts in `skills/transcript-notes/scripts/` are separate from the package: `md_to_pdf.py` renders a note,
+The note scripts in `skills/transcript-notes/scripts/` are separate from the package. `s2n.py` is the entry
+point Claude runs: it calls the others in order and prints JSON. `md_to_pdf.py` renders a note,
 `diagram_math.py` and `check_diagram_text.py` prepare and check diagrams, `check_prose.py` checks punctuation, and
 `assets_cache.py`, `mathjax.py` and `fonts.py` hold what they share.

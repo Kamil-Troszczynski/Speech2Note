@@ -65,9 +65,9 @@ def plan_batch(
 
 
 def plan_live(engine: EngineConfig, hw: HardwareInfo) -> EngineConfig:
-    """Resolve device and compute type for live mode (one worker gets all cores)."""
+    """Resolve device and compute type for live mode (one worker gets all physical cores)."""
     device, compute_type = resolve_device(engine.device, hw, engine.compute_type)
-    return replace(engine, device=device, compute_type=compute_type, cpu_threads=hw.cpu_cores)
+    return replace(engine, device=device, compute_type=compute_type, cpu_threads=hw.compute_threads)
 
 
 def summarize_system(hw: HardwareInfo, model: str, requested_device: str) -> SystemSummary:
