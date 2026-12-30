@@ -12,6 +12,9 @@ from speech2note.languages import validate_language
 
 DEVICES = ("auto", "cpu", "cuda")
 DEFAULT_MODEL = "small"
+# Hears Polish much better than "small" for about twice the time. Not used for live mode, which has to keep
+# up with speech, nor for mixed languages, where every utterance is encoded separately (4x the time).
+DEFAULT_RECORDING_MODEL = "turbo"
 DEFAULT_OUTPUT_DIR = Path("transcripts")
 
 _MODEL_NAME = re.compile(

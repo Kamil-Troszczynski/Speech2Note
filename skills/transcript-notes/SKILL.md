@@ -40,9 +40,11 @@ Outside this project (no such folders), save the note next to the transcript.
 ### 0. Transcribe (when given audio or video)
 
 Run `transcribe` before anything else. Add `--speakers` for conversations, interviews and meetings, and
-`--languages en,pl` when the user says which languages occur; otherwise the language is detected. It takes
-minutes for a long recording: run it in the background and wait for it to finish rather than polling. Tell
-the user the transcript's path, then read the `read` file from the same JSON (step 1).
+`--languages en,pl` when the user says the recording mixes languages; otherwise the language is detected.
+The default model needs roughly a quarter of the recording's length on a 6-core CPU. Add `--model small`
+only when the user wants it faster: it takes half the time and mishears more words. Run it in the
+background and wait for it to finish rather than polling. Tell the user the transcript's path, then read the
+`read` file from the same JSON (step 1).
 
 ### 1. Read the transcript(s)
 
