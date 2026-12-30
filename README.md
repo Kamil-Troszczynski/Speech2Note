@@ -5,7 +5,7 @@ Offline speech-to-text plus Claude skills that turn a recording into a verified 
 ![Python 3.9+](https://img.shields.io/badge/python-3.9%2B-3776AB?style=flat-square)
 ![Platforms](https://img.shields.io/badge/platform-Linux%20%7C%20macOS%20%7C%20Windows-555555?style=flat-square)
 
-<img src="assets/architecture.svg" width="1152" alt="A recording in input/ is transcribed locally by speech2note (Whisper small) into transcripts/, and the transcript-notes skill, with four helper skills, writes the note to output/ as .md and .pdf">
+<img src="assets/architecture.svg" width="1152" alt="Speech2Note is the whole repository. Inside it, a recording in input/ is transcribed locally by the engine in the speech2note/ folder with Whisper small into transcripts/. Claude, following the transcript-notes skill, writes a checked note to output/ as Markdown and PDF. The rules of that skill are adapted from four other skills.">
 
 - Transcription is local: [faster-whisper](https://github.com/SYSTRAN/faster-whisper) with the Whisper `small`
   model on CPU or an NVIDIA GPU. Audio is never uploaded.
